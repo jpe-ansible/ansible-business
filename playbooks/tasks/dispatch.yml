@@ -1,0 +1,14 @@
+---
+- name: Run each selected application role declared by the trusted catalog
+  ansible.builtin.include_role:
+    name: '{{ apps_application.value.role }}'
+    apply:
+      tags: always
+  vars:
+    apps_current_id: '{{ apps_application.key }}'
+    apps_current_settings: '{{ apps_runtime[apps_application.key] | default({}) }}'
+  loop: '{{ apps_selected }}'
+  loop_control:
+    loop_var: apps_application
+    label: '{{ apps_application.key }}'
+  when: inventory_hostname in groups[apps_application.value.host_group]

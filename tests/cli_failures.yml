@@ -1,0 +1,57 @@
+---
+- name: Verify rejected real CLI tag requests
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Verify optional runtime environment inputs before mutation
+      ansible.builtin.import_tasks: tasks/runtime_environment.yml
+
+    - name: Reject a missing dedicated inventory before resolving any credentials
+      ansible.builtin.command:
+        chdir: '{{ playbook_dir }}/..'
+        argv:
+          - ansible-playbook
+          - playbooks/load_inventory.yml
+          - '-e'
+          - inventory_resolve_path=
+          - '-e'
+          - inventory_resolve_s3_uri=
+      changed_when: false
+      failed_when: false
+      register: apps_missing_inventory
+
+    - name: Require the inventory source guard to fail first
+      ansible.builtin.assert:
+        that:
+          - apps_missing_inventory.rc != 0
+          - apps_missing_inventory.stdout is search('dedicated application inventory')
+          - apps_missing_inventory.stdout is not search('TASK \[Resolve the published inventory\]')
+
+    - name: Invoke each invalid CLI request without service access
+      ansible.builtin.command:
+        chdir: '{{ playbook_dir }}/..'
+        argv: >-
+          {{ ['ansible-playbook', 'tests/cli.yml',
+              '-e', 'expected_apps=0', '-e', 'expected_dependencies=0'] + item.arguments }}
+      changed_when: false
+      failed_when: false
+      register: apps_cli_results
+      loop:
+        - {arguments: ['--tags', 'area_biz,app_biz_app_one'], message: 'Use one'}
+        - {arguments: ['--tags', 'all,area_biz'], message: 'Use one'}
+        - {arguments: ['--tags', 'unknown'], message: 'Use one'}
+        - {arguments: ['--tags', 'app_biz_extra_collision', '-e', 'apps_cli_ambiguous=true'], message: 'unambiguous catalog tag'}
+        - {arguments: ['--tags', 'area_biz', '-e', 'apps_scope=area/home_space'], message: 'exactly the same'}
+        - {arguments: ['--skip-tags', 'app_biz_app_one'], message: 'Use one'}
+      loop_control:
+        label: '{{ item.arguments }}'
+
+    - name: Assert each CLI request failed at the intended guard
+      ansible.builtin.assert:
+        that:
+          - item.rc != 0
+          - item.stdout is search(item.item.message)
+      loop: '{{ apps_cli_results.results }}'
+      loop_control:
+        label: '{{ item.item.arguments }}'

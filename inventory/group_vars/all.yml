@@ -1,0 +1,11 @@
+---
+# Explicit apps_runtime extra vars take precedence over this optional injector.
+# The shared runner exports BAO_*; standard provider VAULT_* remains a fallback.
+apps_runtime_secret_path: '{{ lookup("ansible.builtin.env", "APPS_RUNTIME_SECRET_PATH") }}'
+apps_runtime_secret_mount: '{{ lookup("ansible.builtin.env", "APPS_RUNTIME_SECRET_MOUNT") }}'
+apps_runtime: >-
+  {{ lookup('community.hashi_vault.vault_kv2_get', apps_runtime_secret_path,
+            engine_mount_point=apps_runtime_secret_mount,
+            url=(lookup('ansible.builtin.env', 'BAO_ADDR') or lookup('ansible.builtin.env', 'VAULT_ADDR')),
+            token=(lookup('ansible.builtin.env', 'BAO_TOKEN') or lookup('ansible.builtin.env', 'VAULT_TOKEN'))).secret.apps_runtime
+     if apps_runtime_secret_path | length > 0 else {} }}

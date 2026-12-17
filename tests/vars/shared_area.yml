@@ -1,0 +1,7 @@
+---
+apps_test_catalog_path: '{{ playbook_dir }}/fixtures/apps_catalog.json'
+apps_scope: area/example_area
+expected_apps: 2
+expected_dependencies: 2
+expected_app_ids: [example_app, example_worker]
+expected_dependency_ids: [example_database, example_shared]

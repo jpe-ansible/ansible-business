@@ -1,0 +1,61 @@
+---
+- name: Require the per-application runtime settings
+  ansible.builtin.assert:
+    that:
+      - twenty_runtime_settings is mapping
+      - twenty_runtime_settings.environment is mapping
+      - twenty_runtime_settings.environment.APP_SECRET | default('') | length >= 32
+      - twenty_runtime_settings.environment.ENCRYPTION_KEY | default('') | length >= 32
+      - twenty_runtime_settings.environment.PG_DATABASE_URL | default('') is match('^postgres(ql)?://.+')
+      - twenty_runtime_settings.environment.SERVER_URL | default('') is match('^https://.+')
+      - twenty_runtime_environment.IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS == 'true'
+      - twenty_runtime_settings.external_redis | default(false) is boolean
+      - >-
+        not (twenty_runtime_settings.external_redis | default(false)) or
+        twenty_runtime_settings.environment.REDIS_URL | default('') is match('^rediss?://.+')
+      - twenty_runtime_settings.external_redis | default(false) or 'REDIS_URL' not in twenty_runtime_settings.environment
+      - twenty_runtime_settings.environment.STORAGE_TYPE | default('') == 's3'
+      - twenty_runtime_settings.environment.EMAIL_DRIVER | default('') == 'smtp'
+      - twenty_runtime_settings.port | default(0) | int > 0
+      - twenty_runtime_settings.port | default(0) | int < 65536
+      - twenty_runtime_settings.bind_address | default('') | length > 0
+      - twenty_runtime_settings.environment.values() | select('string') | list | length == twenty_runtime_settings.environment | length
+    fail_msg: Inject valid Twenty encryption, PostgreSQL, Redis, S3, SMTP, and host binding settings at runtime.
+  no_log: true
+
+- name: Validate the published application ingress binding
+  ansible.builtin.import_tasks: ingress.yml
+
+- name: Require S3 and SMTP runtime fields
+  ansible.builtin.assert:
+    that:
+      - twenty_runtime_settings.environment[twenty_required_field] | default('') | length > 0
+    fail_msg: Required S3 or SMTP runtime settings are missing.
+  loop:
+    - STORAGE_S3_REGION
+    - STORAGE_S3_NAME
+    - STORAGE_S3_ENDPOINT
+    - STORAGE_S3_ACCESS_KEY_ID
+    - STORAGE_S3_SECRET_ACCESS_KEY
+    - EMAIL_FROM_ADDRESS
+    - EMAIL_FROM_NAME
+    - EMAIL_SMTP_HOST
+    - EMAIL_SMTP_PORT
+  loop_control:
+    loop_var: twenty_required_field
+  no_log: true
+
+- name: Validate SMTP endpoint and paired optional credentials
+  ansible.builtin.assert:
+    that:
+      - twenty_runtime_environment.EMAIL_SMTP_HOST | trim | length > 0
+      - twenty_runtime_environment.EMAIL_FROM_ADDRESS | trim | length > 0
+      - twenty_runtime_environment.EMAIL_FROM_NAME | trim | length > 0
+      - twenty_runtime_environment.EMAIL_SMTP_PORT is match('^[0-9]+$')
+      - twenty_runtime_environment.EMAIL_SMTP_PORT | int > 0
+      - twenty_runtime_environment.EMAIL_SMTP_PORT | int < 65536
+      - >-
+        (twenty_runtime_environment.EMAIL_SMTP_USER | default('') | length > 0) ==
+        (twenty_runtime_environment.EMAIL_SMTP_PASSWORD | default('') | length > 0)
+    fail_msg: SMTP requires a host, valid port, sender, and both credentials or neither.
+  no_log: true

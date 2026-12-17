@@ -1,0 +1,9 @@
+---
+- name: Run the dependency role declared by the trusted catalog
+  ansible.builtin.include_role:
+    name: '{{ apps_dependency.value.role }}'
+    apply:
+      tags: always
+  vars:
+    apps_current_dependency_id: '{{ apps_dependency.key }}'
+    apps_current_dependency_settings: '{{ apps_dependency_runtime[apps_dependency.key] | default({}) }}'

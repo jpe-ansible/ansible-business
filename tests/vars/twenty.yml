@@ -1,0 +1,46 @@
+---
+twenty_test_environment:
+  APP_SECRET: '{{ "synthetic-only-" * 3 }}'
+  ENCRYPTION_KEY: '{{ "synthetic-only-" * 3 }}'
+  SERVER_URL: https://crm.example.test
+  PG_DATABASE_URL: postgresql://example.invalid/test
+  STORAGE_TYPE: s3
+  STORAGE_S3_REGION: synthetic
+  STORAGE_S3_NAME: synthetic
+  STORAGE_S3_ENDPOINT: https://example.invalid
+  STORAGE_S3_ACCESS_KEY_ID: synthetic
+  STORAGE_S3_SECRET_ACCESS_KEY: synthetic
+  EMAIL_DRIVER: smtp
+  EMAIL_FROM_ADDRESS: synthetic@example.invalid
+  EMAIL_FROM_NAME: Synthetic
+  EMAIL_SMTP_HOST: example.invalid
+  EMAIL_SMTP_PORT: '587'
+  EMAIL_SMTP_USER: synthetic
+  EMAIL_SMTP_PASSWORD: synthetic
+twenty_test_ingress_route:
+  name: twenty
+  hostname: crm
+  group: biz
+  port: 3101
+  sso: true
+  public: false
+  scheme: http
+  ip: 192.0.2.10
+twenty_test_inventory:
+  domain: example.test
+  apps_catalog:
+    version: 1
+    apps:
+      twenty:
+        area: biz
+        enabled: true
+        role: twenty
+        host_group: twenty
+        infrastructure: [biz_docker]
+        dependencies: []
+    dependencies: {}
+  containers:
+    runtime:
+      ip: 192.0.2.10
+      tags: [twenty]
+  ingress: ['{{ twenty_test_ingress_route }}']

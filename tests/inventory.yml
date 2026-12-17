@@ -1,0 +1,58 @@
+---
+- name: Prepare a synthetic published inventory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    apps_test_catalog: '{{ lookup("ansible.builtin.template", "templates/catalog.yml.j2") | from_yaml }}'
+  tasks:
+    - name: Create the local evidence directory
+      ansible.builtin.file:
+        path: '{{ playbook_dir }}/../.omo/evidence'
+        state: directory
+        mode: '0755'
+
+    - name: Write the synthetic publication artifact
+      ansible.builtin.copy:
+        dest: '{{ playbook_dir }}/../.omo/evidence/inventory.json'
+        mode: '0600'
+        content: >-
+          {{ {'apps_catalog': apps_test_catalog, 'domain': 'example.invalid',
+              'nodes': {'node': {'role': 'node'}},
+              'containers': {
+                'runtime': {'node': 'node', 'vmid': 101, 'ip': 'runtime.example.invalid',
+                            'ansible_connection': 'community.proxmox.proxmox_pct_remote',
+                            'tags': ['synthetic_apps', 'docker-host']},
+                'database': {'node': 'node', 'vmid': 102, 'ip': 'database.example.invalid',
+                             'ansible_connection': 'community.proxmox.proxmox_pct_remote',
+                             'tags': ['synthetic_dependencies']},
+                'unrelated': {'node': 'node', 'vmid': 103, 'ip': 'unrelated.example.invalid',
+                              'ansible_connection': 'community.proxmox.proxmox_pct_remote',
+                              'tags': ['synthetic_other']}}} | to_nice_json }}
+
+- name: Load the synthetic inventory through the production resolver
+  ansible.builtin.import_playbook: ../playbooks/load_inventory.yml
+  vars:
+    inventory_resolve_path: '{{ playbook_dir }}/../.omo/evidence/inventory.json'
+    inventory_resolve_openbao_addr: ''
+    inventory_resolve_openbao_token: ''
+    inventory_resolve_s3_uri: ''
+    apps_scope: area/biz
+
+- name: Assert exact managed inventory and transport mapping
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Assert inventory resolution and scoped target hosts
+      ansible.builtin.assert:
+        that:
+          - apps_selected | length == 100
+          - apps_dependency_ids | sort == ['postgres', 'redis']
+          - groups.apps_selected_hosts | sort == ['database', 'runtime']
+          - groups.synthetic_apps == ['runtime']
+          - groups.synthetic_dependencies == ['database']
+          - hostvars.runtime.ansible_host == 'node.example.invalid'
+          - hostvars.runtime.ansible_pct_vmid == 101
+          - hostvars.runtime.ansible_connection == 'community.proxmox.proxmox_pct_remote'
+          - "'docker-host' not in groups"

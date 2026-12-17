@@ -1,0 +1,15 @@
+---
+- name: Validate optional environment runtime injection without credentials
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Validate effective runtime secret coordinates
+      ansible.builtin.import_tasks: ../playbooks/tasks/runtime_source.yml
+
+    - name: Verify no secret lookup is needed for an explicit or absent runtime map
+      ansible.builtin.assert:
+        that:
+          - apps_runtime == {}
+          - apps_runtime_secret_path == expected_runtime_path | default('')
+          - apps_runtime_secret_mount == expected_runtime_mount | default('')

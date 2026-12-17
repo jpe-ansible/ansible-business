@@ -1,0 +1,17 @@
+---
+- name: Validate Twenty runtime settings
+  ansible.builtin.import_tasks: preflight.yml
+
+- name: Install Twenty through its maintained collection
+  ansible.builtin.include_role:
+    name: jacobpevans.twenty.twenty
+    apply:
+      tags: always
+  vars:
+    twenty_environment: '{{ twenty_runtime_environment }}'
+    twenty_external_postgres: true
+    twenty_external_redis: '{{ twenty_runtime_settings.external_redis | default(false) }}'
+    twenty_bind_address: '{{ twenty_runtime_settings.bind_address }}'
+    twenty_port: '{{ twenty_runtime_settings.port }}'
+    twenty_project_name: '{{ twenty_runtime_settings.project_name | default("twenty-" ~ apps_current_id) }}'
+    twenty_project_dir: '{{ twenty_runtime_settings.project_dir | default("/opt/" ~ twenty_project_name) }}'

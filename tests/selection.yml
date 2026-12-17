@@ -1,0 +1,74 @@
+---
+- name: Verify scope selection at catalog scale without credentials
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    apps_test_catalog: '{{ lookup("ansible.builtin.template", "templates/catalog.yml.j2") | from_yaml }}'
+    apps_catalog: '{{ apps_test_catalog }}'
+  tasks:
+    - name: Add synthetic groups to the local test host
+      ansible.builtin.add_host:
+        name: localhost
+        groups: [synthetic_apps, synthetic_dependencies, synthetic_other]
+      changed_when: false
+
+    - name: Check successful exact scopes and deduplicated prerequisites
+      ansible.builtin.include_tasks: tasks/selection_case.yml
+      loop:
+        - {scope: all, apps: 101, dependencies: [postgres, redis, other]}
+        - {scope: area/biz, apps: 100, dependencies: [postgres, redis]}
+        - {scope: app/biz/app_one, apps: 1, dependencies: [postgres, redis]}
+        - {scope: area/home_space, apps: 1, dependencies: [other]}
+      loop_control:
+        loop_var: selection_case
+        label: '{{ selection_case.scope }} {{ selection_case.tags | default(["all"]) }}'
+
+    - name: Check fail-closed selection cases
+      ansible.builtin.include_tasks: tasks/failure_case.yml
+      loop:
+        - {scope: invalid, message: 'Use all'}
+        - {scope: area/missing, message: 'at least one'}
+        - {scope: app/biz/missing, message: 'at least one'}
+        - {scope: app/biz/disabled, message: 'at least one'}
+        - {scope: app/home_space/app_one, message: 'at least one'}
+        - scope: app/biz/app_one
+          message: 'missing or empty'
+          catalog: >-
+            {{ apps_test_catalog | combine({'apps': {'app_one': {'host_group': 'missing'}}}, recursive=true) }}
+      loop_control:
+        loop_var: failure_case
+        label: '{{ failure_case.scope }} {{ failure_case.message }}'
+
+    - name: Select two applications sharing one host
+      ansible.builtin.include_tasks: ../playbooks/tasks/select.yml
+      vars:
+        apps_scope: area/biz
+        apps_catalog: >-
+          {{ apps_test_catalog | combine({'apps': dict(apps_test_catalog.apps | dict2items |
+             selectattr('key', 'in', ['app_one', 'app2']) | map(attribute='key') |
+             zip(apps_test_catalog.apps | dict2items | selectattr('key', 'in', ['app_one', 'app2']) | map(attribute='value')))}) }}
+
+    - name: Dispatch both applications with isolated runtime variables
+      ansible.builtin.include_tasks: ../playbooks/tasks/dispatch.yml
+      vars:
+        apps_runtime:
+          app_one: {port: 3101}
+          app2: {port: 3102}
+
+    - name: Dispatch exactly the selected deduplicated prerequisites
+      ansible.builtin.include_tasks: ../playbooks/tasks/dependency.yml
+      loop: '{{ apps_selected_dependencies }}'
+      loop_control:
+        loop_var: apps_dependency
+        label: '{{ apps_dependency.key }}'
+
+    - name: Assert dependency execution excludes the unrelated area
+      ansible.builtin.assert:
+        that:
+          - fixture_dependency_runs | sort == ['postgres', 'redis']
+
+    - name: Assert both roles ran once with their own settings
+      ansible.builtin.assert:
+        that:
+          - fixture_runs == [{'id':'app_one', 'settings':{'port':3101}}, {'id':'app2', 'settings':{'port':3102}}]

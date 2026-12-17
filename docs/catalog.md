@@ -17,9 +17,9 @@ apps_catalog:
 ```
 
 Application and dependency role names identify repository adapters, which call
-their maintained collection roles. Each declaration's `host_group` must match a tag on one or
-more published containers. Infrastructure references stay in the producer's
-contract; the consumer configures hosts already provisioned by OpenTofu.
+their maintained collection roles. Each declaration's `host_group` must match a
+tag on one or more published containers. Infrastructure references stay in the
+producer's contract; the consumer configures hosts already provisioned by OpenTofu.
 Dependency adapters receive `apps_current_dependency_id` and
 `apps_current_dependency_settings`, sourced from
 `apps_dependency_runtime[dependency_id]`. Application adapters receive
@@ -51,11 +51,15 @@ on one host. The installer owns its pinned image version and Compose behavior.
 `SERVER_URL` must use HTTPS for this homelab adapter.
 
 The adapter sets `IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS` to the string
-`"true"` and rejects attempts to weaken it. After initial setup, Twenty permits workspace creation
-only for server administrators and requires an invitation or approved access
-domain for sign-up. This restriction does not apply before the first workspace
-exists; complete bootstrap before opening application ingress. These semantics
-are documented in the [pinned Twenty configuration source](https://github.com/twentyhq/twenty/blob/twenty/v2.70.0/packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts).
+`"true"` and rejects attempts to weaken it. After initial setup, Twenty permits
+workspace creation only for server administrators and requires an invitation or
+approved access domain for sign-up. This restriction does not apply before the
+first workspace exists; complete bootstrap before opening application ingress.
+These semantics
+are documented in the [pinned Twenty configuration source][twenty-config].
+
+[twenty-config]:
+  https://github.com/twentyhq/twenty/blob/twenty/v2.70.0/packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts
 
 The consumer requires `STORAGE_TYPE=s3` and all `STORAGE_S3_REGION`,
 `STORAGE_S3_NAME`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_ACCESS_KEY_ID`, and
@@ -84,6 +88,6 @@ are optional together; a partial pair fails before inventory resolution or
 remote changes. Explicit `apps_runtime_secret_path` and
 `apps_runtime_secret_mount` variables override their environment defaults.
 The shared runner supplies `BAO_ADDR` and `BAO_TOKEN`;
-standard `VAULT_ADDR` and `VAULT_TOKEN` are accepted as fallbacks. The returned document's
-`apps_runtime` map becomes the runtime interface. Explicit runtime extra vars
-take precedence. No credentials are supplied by this repository.
+standard `VAULT_ADDR` and `VAULT_TOKEN` are accepted as fallbacks. The returned
+document's `apps_runtime` map becomes the runtime interface. Explicit runtime
+extra vars take precedence. No credentials are supplied by this repository.

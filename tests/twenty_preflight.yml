@@ -1,0 +1,128 @@
+---
+- name: Validate Twenty runtime requirements without service credentials
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - vars/twenty.yml
+  vars:
+    twenty_application_id: twenty
+    twenty_inventory: '{{ twenty_test_inventory }}'
+    traefik_base_domain: '{{ twenty_test_inventory.domain }}'
+  tasks:
+    - name: Accept the source-scoped SMTP relay without per-application credentials
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_runtime_settings:
+          environment: >-
+            {{ twenty_test_environment | dict2items |
+               rejectattr('key', 'in', ['EMAIL_SMTP_USER', 'EMAIL_SMTP_PASSWORD']) | items2dict }}
+          port: 3101
+          bind_address: 0.0.0.0
+
+    - name: Accept explicitly empty SMTP credentials as unauthenticated relay mode
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_runtime_settings:
+          environment: '{{ twenty_test_environment | combine({"EMAIL_SMTP_USER": "", "EMAIL_SMTP_PASSWORD": ""}) }}'
+          port: 3101
+          bind_address: 0.0.0.0
+
+    - name: Accept the default local Redis runtime without an external Redis URL
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_runtime_settings:
+          environment: '{{ twenty_test_environment }}'
+          port: 3101
+          bind_address: 0.0.0.0
+
+    - name: Accept binding to the exact published guest interface
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_runtime_settings:
+          environment: '{{ twenty_test_environment }}'
+          port: 3101
+          bind_address: '{{ twenty_test_ingress_route.ip }}'
+
+    - name: Accept an explicitly configured external Redis runtime
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_runtime_settings:
+          environment: '{{ twenty_test_environment | combine({"REDIS_URL": "redis://example.invalid"}) }}'
+          external_redis: true
+          port: 3101
+          bind_address: 0.0.0.0
+
+    - name: Accept an explicit route FQDN using the platform naming precedence
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_inventory: >-
+          {{ twenty_test_inventory | combine({'ingress': [twenty_test_ingress_route | combine({'fqdn': 'crm.other.example.test'})]}) }}
+        twenty_runtime_settings:
+          environment: '{{ twenty_test_environment | combine({"SERVER_URL": "https://crm.other.example.test"}) }}'
+          port: 3101
+          bind_address: 0.0.0.0
+
+    - name: Reject incomplete runtime settings before dispatch
+      ansible.builtin.include_tasks: tasks/twenty_failure.yml
+      loop:
+        - ENCRYPTION_KEY
+        - PG_DATABASE_URL
+        - REDIS_URL
+        - STORAGE_S3_SECRET_ACCESS_KEY
+        - EMAIL_SMTP_USER
+        - EMAIL_SMTP_PASSWORD
+      loop_control:
+        loop_var: twenty_test_missing
+
+    - name: Reject insecure URLs and contradictory local Redis settings
+      ansible.builtin.include_tasks: tasks/twenty_invalid.yml
+      loop:
+        - {name: missing_runtime, runtime: {}}
+        - {name: smtp_partial_empty_credential, environment: {EMAIL_SMTP_USER: ''}}
+        - {name: smtp_missing_host, environment: {EMAIL_SMTP_HOST: ''}}
+        - {name: smtp_missing_sender, environment: {EMAIL_FROM_ADDRESS: ''}}
+        - {name: smtp_missing_sender_name, environment: {EMAIL_FROM_NAME: ''}}
+        - {name: smtp_nonnumeric_port, environment: {EMAIL_SMTP_PORT: invalid}}
+        - {name: smtp_zero_port, environment: {EMAIL_SMTP_PORT: '0'}}
+        - {name: smtp_out_of_range_port, environment: {EMAIL_SMTP_PORT: '65536'}}
+        - {name: cleartext_public_url, environment: {SERVER_URL: 'http://example.invalid'}}
+        - {name: implicit_external_redis, environment: {REDIS_URL: 'redis://example.invalid'}}
+        - name: weakened_workspace_creation
+          environment:
+            IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS: 'false'
+        - name: missing_ingress
+          inventory: '{{ twenty_test_inventory | combine({"ingress": []}) }}'
+        - name: duplicate_ingress
+          inventory: '{{ twenty_test_inventory | combine({"ingress": [twenty_test_ingress_route, twenty_test_ingress_route]}) }}'
+        - name: disabled_ingress
+          inventory: '{{ twenty_test_inventory | combine({"ingress": [twenty_test_ingress_route | combine({"enabled": false})]}) }}'
+        - name: public_ingress
+          inventory: '{{ twenty_test_inventory | combine({"ingress": [twenty_test_ingress_route | combine({"public": true})]}) }}'
+        - name: ingress_without_sso
+          inventory: '{{ twenty_test_inventory | combine({"ingress": [twenty_test_ingress_route | combine({"sso": false})]}) }}'
+        - name: mismatched_backend_scheme
+          inventory: '{{ twenty_test_inventory | combine({"ingress": [twenty_test_ingress_route | combine({"scheme": "https"})]}) }}'
+        - name: wrong_guest_backend
+          inventory: '{{ twenty_test_inventory | combine({"ingress": [twenty_test_ingress_route | combine({"ip": "192.0.2.11"})]}) }}'
+        - {name: mismatched_port, port: 3102}
+        - {name: loopback_ipv4, bind_address: 127.0.0.1}
+        - {name: loopback_ipv4_range, bind_address: 127.1.2.3}
+        - {name: loopback_ipv6, bind_address: '::1'}
+        - {name: foreign_guest_interface, bind_address: 192.0.2.11}
+        - {name: mismatched_frontend, environment: {SERVER_URL: 'https://other.example.test'}}
+      loop_control:
+        loop_var: twenty_test_invalid
+        label: '{{ twenty_test_invalid.name }}'

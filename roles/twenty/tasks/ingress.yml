@@ -1,0 +1,42 @@
+---
+- name: Require an enabled catalog application and one enabled ingress route
+  ansible.builtin.assert:
+    that:
+      - twenty_inventory.apps_catalog.apps[twenty_application_id].enabled is boolean
+      - twenty_inventory.apps_catalog.apps[twenty_application_id].enabled
+      - twenty_enabled_routes | length == 1
+    fail_msg: Twenty requires an enabled catalog application with exactly one enabled ingress route.
+
+- name: Require private SSO ingress with a matching reachable HTTP backend
+  ansible.builtin.assert:
+    that:
+      - twenty_ingress_route.enabled | default(true) is boolean
+      - twenty_ingress_route.sso is boolean and twenty_ingress_route.sso
+      - twenty_ingress_route.public is boolean and not twenty_ingress_route.public
+      - twenty_ingress_route.scheme == 'http'
+      - twenty_ingress_route.port is integer
+      - twenty_ingress_route.port == twenty_runtime_settings.port | int
+      - >-
+        (twenty_inventory.containers | dict2items |
+         selectattr('value.tags', 'contains', twenty_inventory.apps_catalog.apps[twenty_application_id].host_group) |
+         map(attribute='value.ip') | unique | list) == [twenty_ingress_route.ip]
+      - >-
+        twenty_runtime_settings.bind_address == '0.0.0.0' or
+        (twenty_runtime_settings.bind_address == twenty_ingress_route.ip and
+         twenty_runtime_settings.bind_address is match('^(?!127[.])[0-9]{1,3}([.][0-9]{1,3}){3}$'))
+    fail_msg: Twenty ingress must use private SSO, its application guest, the Compose port, and a non-loopback guest binding.
+
+- name: Match the HTTPS application URL to the existing frontend naming inputs
+  ansible.builtin.assert:
+    that:
+      - twenty_runtime_environment.SERVER_URL | ansible.builtin.urlsplit('scheme') == 'https'
+      - twenty_runtime_environment.SERVER_URL | ansible.builtin.urlsplit('hostname') == twenty_frontend_fqdn | lower
+      - (twenty_runtime_environment.SERVER_URL | ansible.builtin.urlsplit('port')) in [none, 443]
+      - (twenty_runtime_environment.SERVER_URL | ansible.builtin.urlsplit('path')) in ['', '/']
+      - twenty_runtime_environment.SERVER_URL | ansible.builtin.urlsplit('query') == ''
+      - twenty_runtime_environment.SERVER_URL | ansible.builtin.urlsplit('fragment') == ''
+      - twenty_runtime_environment.SERVER_URL | ansible.builtin.urlsplit('username') is none
+      - twenty_runtime_environment.SERVER_URL | ansible.builtin.urlsplit('password') is none
+    fail_msg: Twenty SERVER_URL must match its HTTPS ingress frontend.
+  when: twenty_frontend_fqdn | length > 0
+  no_log: true

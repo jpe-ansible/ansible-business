@@ -1,0 +1,48 @@
+---
+- name: Exercise optional environment injection and explicit override precedence
+  ansible.builtin.command:
+    chdir: '{{ playbook_dir }}/..'
+    argv: '{{ ["ansible-playbook", item.playbook | default("tests/runtime_source.yml")] + item.arguments }}'
+  environment:
+    APPS_RUNTIME_SECRET_PATH: '{{ item.path }}'
+    APPS_RUNTIME_SECRET_MOUNT: '{{ item.mount }}'
+  changed_when: false
+  failed_when: false
+  register: apps_runtime_cases
+  loop:
+    - {name: absent_source, path: '', mount: '', arguments: [], success: true}
+    - name: missing_mount
+      path: synthetic
+      mount: ''
+      arguments: []
+      playbook: playbooks/load_inventory.yml
+      success: false
+    - name: missing_path
+      path: ''
+      mount: synthetic
+      arguments: []
+      playbook: playbooks/load_inventory.yml
+      success: false
+    - name: environment_source_with_explicit_runtime
+      path: synthetic
+      mount: synthetic
+      arguments: ['-e', '{"apps_runtime":{},"expected_runtime_path":"synthetic","expected_runtime_mount":"synthetic"}']
+      success: true
+    - name: explicit_coordinates_override_environment
+      path: synthetic
+      mount: ''
+      arguments: ['-e', '{"apps_runtime_secret_path":"","apps_runtime_secret_mount":""}']
+      success: true
+  loop_control:
+    label: '{{ item.name }}'
+
+- name: Assert every runtime source case followed its intended path
+  ansible.builtin.assert:
+    that:
+      - (item.rc == 0) == item.item.success
+      - item.item.success or item.stdout is search('Set both APPS_RUNTIME_SECRET_PATH')
+      - item.item.success or item.stdout is not search('TASK \[Verify no secret lookup')
+      - item.item.success or item.stdout is not search('TASK \[Resolve the published inventory\]')
+  loop: '{{ apps_runtime_cases.results }}'
+  loop_control:
+    label: '{{ item.item.name }}'

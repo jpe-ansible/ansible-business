@@ -1,0 +1,25 @@
+---
+- name: Exercise a rejected selection
+  block:
+    - name: Reset the captured failure
+      ansible.builtin.set_fact:
+        apps_test_rejected: false
+
+    - name: Select the invalid scenario
+      ansible.builtin.include_tasks: ../../playbooks/tasks/select.yml
+      vars:
+        apps_catalog: '{{ failure_case.catalog | default(apps_test_catalog) }}'
+        apps_scope: '{{ failure_case.scope }}'
+
+  rescue:
+    - name: Capture the actual assertion failure
+      ansible.builtin.set_fact:
+        apps_test_rejected: >-
+          {{ (ansible_failed_result.msg ~ ' ' ~
+              (ansible_failed_result.results | default([]) | map(attribute='msg') | join(' ')))
+             is search(failure_case.message) }}
+
+- name: Require the intended failure before dispatch
+  ansible.builtin.assert:
+    that:
+      - apps_test_rejected

@@ -1,0 +1,61 @@
+---
+- name: Prepare the synthetic starter runtime
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: always
+  vars_files:
+    - vars/twenty.yml
+  vars:
+    apps_test_producer_inventory: '{{ lookup("ansible.builtin.file", apps_producer_inventory_path) | from_json }}'
+  tasks:
+    - name: Keep synthetic runtime inputs for the imported inventory play
+      ansible.builtin.set_fact:
+        apps_test_runtime_environment: >-
+          {{ twenty_test_environment | dict2items |
+             rejectattr('key', 'in', ['EMAIL_SMTP_USER', 'EMAIL_SMTP_PASSWORD']) | items2dict |
+             combine({'SERVER_URL': 'https://' ~
+             apps_test_producer_inventory.ingress[0].hostname ~ '.' ~ apps_test_producer_inventory.domain}) }}
+        apps_test_frontend_base: '{{ apps_test_producer_inventory.domain }}'
+
+- name: Load the actual producer artifact with the starter runtime contract
+  ansible.builtin.import_playbook: ../playbooks/load_inventory.yml
+  vars:
+    inventory_resolve_path: '{{ apps_producer_inventory_path }}'
+    inventory_resolve_openbao_addr: ''
+    inventory_resolve_openbao_token: ''
+    inventory_resolve_s3_uri: ''
+    traefik_base_domain: '{{ hostvars["localhost"].apps_test_frontend_base }}'
+    apps_runtime:
+      twenty:
+        environment: '{{ hostvars["localhost"].apps_test_runtime_environment }}'
+        bind_address: 0.0.0.0
+        port: 3000
+
+- name: Verify the producer and Semaphore starter contract
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: always
+  tasks:
+    - name: Assert the exact starter scope and transport
+      ansible.builtin.assert:
+        that:
+          - apps_effective_scope == 'app/biz/twenty'
+          - apps_selected | map(attribute='key') | list == ['twenty']
+          - apps_selected[0].value.infrastructure == ['biz_docker']
+          - apps_selected_dependencies | length == 0
+          - groups.apps_selected_hosts | sort == tofu_data.containers.keys() | list | sort
+          - tofu_data.apps_catalog.dependencies | length == 0
+
+    - name: Verify every selected host preserves the producer transport
+      ansible.builtin.assert:
+        that:
+          - hostvars[item.key].ansible_pct_vmid == item.value.ansible_pct_vmid
+          - hostvars[item.key].proxmox_vmid == item.value.proxmox_vmid
+          - hostvars[item.key].ansible_connection == item.value.ansible_connection
+          - hostvars[item.key].container_ip == item.value.ip
+          - hostvars[item.key].ansible_host == tofu_data.nodes[item.value.node].role ~ '.' ~ tofu_data.domain
+      loop: '{{ tofu_data.containers | dict2items }}'
+      loop_control:
+        label: '{{ item.key }}'

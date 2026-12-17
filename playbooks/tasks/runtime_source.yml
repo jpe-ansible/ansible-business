@@ -1,0 +1,10 @@
+---
+- name: Require both optional runtime secret coordinates or neither
+  ansible.builtin.assert:
+    that:
+      - apps_runtime_secret_path is string
+      - apps_runtime_secret_mount is string
+      - (apps_runtime_secret_path | length > 0) == (apps_runtime_secret_mount | length > 0)
+      - apps_runtime_secret_path | length == 0 or apps_runtime_secret_path | trim | length > 0
+      - apps_runtime_secret_mount | length == 0 or apps_runtime_secret_mount | trim | length > 0
+    fail_msg: Set both APPS_RUNTIME_SECRET_PATH and APPS_RUNTIME_SECRET_MOUNT, or neither.

@@ -1,0 +1,45 @@
+---
+- name: Load the application inventory and validate the requested scope
+  ansible.builtin.import_playbook: load_inventory.yml
+
+- name: Configure selected application hosts
+  hosts: apps_selected_hosts
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  tags: always
+  tasks:
+    - name: Establish the shared Docker baseline
+      ansible.builtin.include_role:
+        name: jacobpevans.platform.docker_engine
+        apply:
+          tags: always
+      when: >-
+        inventory_hostname in (hostvars['localhost'].apps_selected |
+        map(attribute='value.host_group') | map('extract', groups) | flatten | unique)
+
+    - name: Configure selected dependencies
+      ansible.builtin.include_tasks:
+        file: tasks/dependency.yml
+        apply:
+          tags: always
+      loop: '{{ hostvars["localhost"].apps_selected_dependencies }}'
+      loop_control:
+        loop_var: apps_dependency
+        label: '{{ apps_dependency.key }}'
+      when: inventory_hostname in groups[apps_dependency.value.host_group]
+
+- name: Configure selected applications after their dependencies
+  hosts: apps_selected_hosts
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  tags: always
+  tasks:
+    - name: Dispatch the selected applications on each host
+      ansible.builtin.include_tasks:
+        file: tasks/dispatch.yml
+        apply:
+          tags: always
+      vars:
+        apps_selected: '{{ hostvars["localhost"].apps_selected }}'

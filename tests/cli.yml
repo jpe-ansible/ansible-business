@@ -1,0 +1,41 @@
+---
+- name: Exercise real CLI scope and tag filtering
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: always
+  vars:
+    apps_catalog: >-
+      {{ lookup('ansible.builtin.file', apps_test_catalog_path) | from_json
+         if apps_test_catalog_path is defined else
+         lookup('ansible.builtin.template', 'templates/catalog.yml.j2') | from_yaml }}
+  tasks:
+    - name: Add synthetic groups
+      ansible.builtin.add_host:
+        name: localhost
+        groups: >-
+          {{ (apps_catalog.apps.values() | list + apps_catalog.dependencies.values() | list)
+             | map(attribute='host_group') | unique | list }}
+      changed_when: false
+
+    - name: Select the CLI scope
+      ansible.builtin.include_tasks:
+        file: ../playbooks/tasks/select.yml
+        apply:
+          tags: always
+
+    - name: Verify CLI selection
+      ansible.builtin.assert:
+        that:
+          - apps_selected | length == expected_apps | int
+          - apps_dependency_ids | length == expected_dependencies | int
+
+    - name: Verify exact application and dependency identities
+      ansible.builtin.assert:
+        that:
+          - apps_selected | map(attribute='key') | sort == expected_app_ids | sort
+          - apps_dependency_ids | sort == expected_dependency_ids | sort
+          - apps_selected_dependencies | map(attribute='key') | sort == expected_dependency_ids | sort
+      when:
+        - expected_app_ids is defined
+        - expected_dependency_ids is defined

@@ -1,0 +1,54 @@
+version: 1
+apps:
+{% for number in range(1, 101) %}
+  {{ "app_one" if number == 1 else "app" ~ number }}:
+    area: biz
+    enabled: true
+    role: fixture
+    host_group: synthetic_apps
+    infrastructure: [shared]
+    dependencies: [postgres, redis]
+{% endfor %}
+  other:
+    area: home_space
+    enabled: true
+    role: fixture
+    host_group: synthetic_other
+    infrastructure: [other]
+    dependencies: [other]
+  disabled:
+    area: biz
+    enabled: false
+    role: fixture
+    host_group: missing_disabled
+    infrastructure: [disabled]
+    dependencies: []
+{% if apps_cli_ambiguous | default(false) | bool %}
+  collision:
+    area: biz_extra
+    enabled: true
+    role: fixture
+    host_group: synthetic_apps
+    infrastructure: [shared]
+    dependencies: []
+  extra_collision:
+    area: biz
+    enabled: true
+    role: fixture
+    host_group: synthetic_apps
+    infrastructure: [shared]
+    dependencies: []
+{% endif %}
+dependencies:
+  postgres:
+    role: fixture_dependency
+    host_group: synthetic_dependencies
+    infrastructure: [database]
+  redis:
+    role: fixture_dependency
+    host_group: synthetic_dependencies
+    infrastructure: [cache]
+  other:
+    role: fixture_dependency
+    host_group: synthetic_other
+    infrastructure: [other]

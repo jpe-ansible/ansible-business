@@ -1,0 +1,4 @@
+---
+- name: Record exactly which dependency ran
+  ansible.builtin.set_fact:
+    fixture_dependency_runs: '{{ fixture_dependency_runs | default([]) + [apps_current_dependency_id] }}'

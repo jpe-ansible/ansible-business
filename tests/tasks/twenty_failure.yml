@@ -1,0 +1,26 @@
+---
+- name: Exercise a missing runtime input
+  block:
+    - name: Reset the expected rejection
+      ansible.builtin.set_fact:
+        twenty_test_rejected: false
+
+    - name: Validate the incomplete runtime shape
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_runtime_settings:
+          environment: '{{ twenty_test_environment | dict2items | rejectattr("key", "equalto", twenty_test_missing) | items2dict }}'
+          external_redis: '{{ twenty_test_missing == "REDIS_URL" }}'
+          port: 3101
+          bind_address: 0.0.0.0
+  rescue:
+    - name: Record the expected validation failure
+      ansible.builtin.set_fact:
+        twenty_test_rejected: true
+
+- name: Require rejection of the missing input
+  ansible.builtin.assert:
+    that:
+      - twenty_test_rejected

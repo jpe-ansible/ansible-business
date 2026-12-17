@@ -1,0 +1,19 @@
+---
+twenty_runtime_settings: '{{ apps_current_settings }}'
+twenty_runtime_environment: >-
+  {{ {'IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS': 'true'} | combine(twenty_runtime_settings.environment) }}
+twenty_inventory: '{{ hostvars["localhost"].tofu_data }}'
+twenty_application_id: '{{ apps_current_id if apps_current_id is defined else apps_preflight_application.key }}'
+twenty_application_routes: >-
+  {{ twenty_inventory.ingress | default([]) | selectattr('name', 'equalto', twenty_application_id) | list }}
+twenty_enabled_routes: >-
+  {{ (twenty_application_routes | rejectattr('enabled', 'defined') | list) +
+     (twenty_application_routes | selectattr('enabled', 'defined') | selectattr('enabled', 'equalto', true) | list) }}
+twenty_ingress_route: '{{ twenty_enabled_routes | first }}'
+# Match the existing platform Traefik inputs; route.group is not a DNS suffix.
+twenty_ingress_base_domain: '{{ traefik_base_domain | default(lookup("ansible.builtin.env", "PROXMOX_SUBDOMAIN"), true) }}'
+twenty_frontend_fqdn: >-
+  {{ twenty_ingress_route.fqdn | default(
+     ((twenty_ingress_base_domain if twenty_ingress_route.apex | default(false) else
+       (twenty_ingress_route.hostname | default(twenty_ingress_route.name, true)) ~ '.' ~ twenty_ingress_base_domain)
+      if twenty_ingress_base_domain | length > 0 else ''), true) }}

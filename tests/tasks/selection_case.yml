@@ -1,0 +1,11 @@
+---
+- name: Select the scenario
+  ansible.builtin.include_tasks: ../../playbooks/tasks/select.yml
+  vars:
+    apps_scope: '{{ selection_case.scope }}'
+
+- name: Assert the exact selected application and prerequisite counts
+  ansible.builtin.assert:
+    that:
+      - apps_selected | length == selection_case.apps
+      - apps_dependency_ids | sort == selection_case.dependencies | sort

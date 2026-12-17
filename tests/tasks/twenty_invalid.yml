@@ -1,0 +1,27 @@
+---
+- name: Exercise an invalid runtime combination
+  block:
+    - name: Reset the expected rejection
+      ansible.builtin.set_fact:
+        twenty_test_rejected: false
+
+    - name: Validate the runtime combination
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_inventory: '{{ twenty_test_invalid.inventory | default(twenty_test_inventory) }}'
+        twenty_runtime_settings: >-
+          {{ twenty_test_invalid.runtime if twenty_test_invalid.runtime is defined else
+             {'environment': twenty_test_environment | combine(twenty_test_invalid.environment | default({})),
+              'port': twenty_test_invalid.port | default(3101),
+              'bind_address': twenty_test_invalid.bind_address | default('0.0.0.0')} }}
+  rescue:
+    - name: Record the expected validation failure
+      ansible.builtin.set_fact:
+        twenty_test_rejected: true
+
+- name: Require rejection of the invalid combination
+  ansible.builtin.assert:
+    that:
+      - twenty_test_rejected

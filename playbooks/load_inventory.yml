@@ -23,7 +23,7 @@
         apply:
           tags: always
       vars:
-        inventory_resolve_required_keys: [containers, nodes, domain, apps_catalog]
+        inventory_resolve_required_keys: [containers, nodes, domain, apps_catalog, constants]
         inventory_resolve_cache_dir: >-
           {{ lookup('ansible.builtin.env', 'HOME') }}/.cache/inventory_resolve/apps/{{
              ((inventory_resolve_path | default(lookup('ansible.builtin.env', 'TOFU_INVENTORY_PATH'))) or

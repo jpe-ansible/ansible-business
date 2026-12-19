@@ -47,6 +47,8 @@
           tags: always
       vars:
         tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
+        # Isolated networks reach the collector only on standard frontend ports.
+        syslog_forwarder_target_port: "{{ hostvars['localhost']['tofu_data'].constants.syslog_port_map.linux.standard }}"
 
     - name: Configure container metrics on Docker hosts
       ansible.builtin.include_role:

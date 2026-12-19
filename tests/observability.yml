@@ -29,6 +29,7 @@
           - apps_node_exporter_task.when is not defined
           - apps_syslog_task['ansible.builtin.include_role']['name'] == 'dryvist.homelab.syslog_forwarder'
           - apps_syslog_task.when is not defined
+          - "'constants.syslog_port_map.linux.standard' in apps_syslog_task.vars.syslog_forwarder_target_port"
           - apps_cadvisor_task['ansible.builtin.include_role']['name'] == 'prometheus.prometheus.cadvisor'
           - apps_cadvisor_task.vars.cadvisor_port | int == 8080
           - apps_cadvisor_task.when == apps_docker_task.when

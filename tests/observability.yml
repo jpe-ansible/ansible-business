@@ -11,6 +11,8 @@
     apps_configuration_tasks: '{{ apps_configuration_play.tasks }}'
     apps_docker_task: >-
       {{ apps_configuration_tasks | selectattr('name', 'equalto', 'Establish the shared Docker baseline') | first }}
+    apps_apt_cache_task: >-
+      {{ apps_configuration_tasks | selectattr('name', 'equalto', "Route every selected host's apt through the platform cache") | first }}
     apps_node_exporter_task: >-
       {{ apps_configuration_tasks | selectattr('name', 'equalto', 'Configure node metrics on every selected host') | first }}
     apps_syslog_task: >-
@@ -25,6 +27,9 @@
           - apps_configuration_tasks | selectattr('name', 'equalto', 'Configure node metrics on every selected host') | list | length == 1
           - apps_configuration_tasks | selectattr('name', 'equalto', 'Forward every selected host journal to syslog') | list | length == 1
           - apps_configuration_tasks | selectattr('name', 'equalto', 'Configure container metrics on Docker hosts') | list | length == 1
+          - apps_apt_cache_task['ansible.builtin.include_role']['name'] == 'dryvist.homelab.apt_cache_client'
+          - apps_apt_cache_task.when is not defined
+          - apps_configuration_tasks.index(apps_apt_cache_task) < apps_configuration_tasks.index(apps_docker_task)
           - apps_node_exporter_task['ansible.builtin.include_role']['name'] == 'prometheus.prometheus.node_exporter'
           - apps_node_exporter_task.when is not defined
           - apps_syslog_task['ansible.builtin.include_role']['name'] == 'dryvist.homelab.syslog_forwarder'

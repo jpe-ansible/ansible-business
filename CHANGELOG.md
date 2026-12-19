@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.3.0...v0.4.0) (2026-12-19)
+
+
+### Features
+
+* **baseline:** ship logs, host metrics and container metrics from every app guest ([#8](https://github.com/jpe-ansible/ansible-homelab-apps/issues/8)) ([6019799](https://github.com/jpe-ansible/ansible-homelab-apps/commit/60197998e9753cceecc455397e64a0f5443acf97))
+
 ## [0.3.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.2.0...v0.3.0) (2026-12-19)
 
 

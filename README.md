@@ -42,6 +42,12 @@ The Docker baseline uses `jacobpevans.platform.docker_engine`. All selected
 prerequisites complete before application dispatch begins. A failed dependency
 halts convergence.
 
+Every selected guest, including dependency hosts, receives `node_exporter` on
+port 9100, bound to its default IPv4 address when available, and forwards
+journald logs through `dryvist.homelab.syslog_forwarder`, using the resolved
+inventory and runtime environment for its target. Docker hosts configure the
+daemon to use journald for container logs and run cAdvisor on port 8080.
+
 The starter catalog selects Twenty on `biz_docker` with no managed dependency
 roles. PostgreSQL and RustFS are existing shared services supplied through runtime
 settings. Twenty's installer runs persistent local Redis with `noeviction` by

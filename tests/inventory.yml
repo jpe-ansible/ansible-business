@@ -18,6 +18,7 @@
         mode: '0600'
         content: >-
           {{ {'apps_catalog': apps_test_catalog, 'domain': 'example.invalid',
+              'constants': {'syslog_port_map': {'linux': {'standard': 10517}}},
               'nodes': {'node': {'role': 'node'}},
               'containers': {
                 'runtime': {'node': 'node', 'vmid': 101, 'ip': 'runtime.example.invalid',

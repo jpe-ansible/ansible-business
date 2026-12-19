@@ -5,15 +5,18 @@
   ansible.builtin.assert:
     that:
       - >-
-        twenty_guest.secret_paths.password_secret is not defined
-        or twenty_database_consumer.password_secret is not defined
-        or (twenty_guest.secret_paths.password_secret.path == twenty_catalog_password_ref | dryvist.homelab.secret_path('path')
-            and twenty_guest.secret_paths.password_secret.field == twenty_catalog_password_ref | dryvist.homelab.secret_path('field'))
-    fail_msg: The guest's database password reference must resolve to the catalog consumer's password_secret.
+        twenty_database_consumer.password_secret is not defined
+        or (twenty_guest_password_ref.mount is defined
+            and twenty_guest_password_ref.path | default('') == twenty_catalog_password_ref | dryvist.homelab.secret_path('path')
+            and twenty_guest_password_ref.field | default('') == twenty_catalog_password_ref | dryvist.homelab.secret_path('field'))
+    fail_msg: >-
+      A catalog database consumer needs the guest to publish its password_secret reference,
+      and that reference must resolve to the consumer's password_secret.
   vars:
+    twenty_guest_password_ref: '{{ (twenty_guest.secret_paths | default({})).password_secret | default({}) }}'
     twenty_catalog_password_ref: >-
       {{ twenty_database_consumer.password_secret | combine({
-           'zone': twenty_guest.secret_paths.password_secret.mount | default(''),
+           'zone': twenty_guest_password_ref.mount | default(''),
            'kind': twenty_database_consumer.password_secret.kind | default('') | upper}) }}
 
 - name: Read the application secrets the inventory references

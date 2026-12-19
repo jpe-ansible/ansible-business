@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.4.0...v0.5.0) (2026-12-19)
+
+
+### Features
+
+* **baseline:** route guest apt through the platform package cache ([#10](https://github.com/jpe-ansible/ansible-homelab-apps/issues/10)) ([7d1351e](https://github.com/jpe-ansible/ansible-homelab-apps/commit/7d1351e4b0ede74ca9044c4b46390fd58e6242db))
+
 ## [0.4.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.3.0...v0.4.0) (2026-12-19)
 
 

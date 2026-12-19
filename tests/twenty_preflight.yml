@@ -119,6 +119,8 @@
           inventory: >-
             {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
                | combine({'secret_paths': {'app_secret': twenty_test_producer_guest.secret_paths.app_secret}})}}) }}
+        - {name: short_encryption_key, environment: {ENCRYPTION_KEY: short}}
+        - {name: empty_encryption_key, environment: {ENCRYPTION_KEY: ''}}
         - {name: missing_data_dir, data_dir: ''}
         - {name: relative_data_dir, data_dir: srv/twenty}
       loop_control:
@@ -154,6 +156,26 @@
             APP_SECRET: '{{ "synthetic-only-" * 3 }}'
             PG_DATABASE_URL: postgresql://example.invalid/test
         twenty_secret_values: {}
+
+    - name: Leave a previous application's reads behind
+      ansible.builtin.set_fact:
+        twenty_read_secret_values: {app_secret: previous-application, password_secret: previous-application}
+
+    - name: Validate an application whose overrides need no secret read
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_runtime_overrides:
+          environment:
+            APP_SECRET: '{{ "synthetic-only-" * 3 }}'
+            PG_DATABASE_URL: postgresql://example.invalid/test
+        twenty_secret_values: {}
+
+    - name: Require each application to start its secret reads empty
+      ansible.builtin.assert:
+        that:
+          - twenty_read_secret_values == {}
 
     - name: Require the derived settings
       ansible.builtin.assert:

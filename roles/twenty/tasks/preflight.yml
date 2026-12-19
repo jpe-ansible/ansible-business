@@ -19,10 +19,14 @@
            'zone': twenty_guest_password_ref.mount | default(''),
            'kind': twenty_database_consumer.password_secret.kind | default('') | upper}) }}
 
+- name: Start this application's secret reads empty
+  ansible.builtin.set_fact:
+    twenty_read_secret_values: {}
+
 - name: Read the application secrets the inventory references
   ansible.builtin.set_fact:
-    twenty_secret_values: >-
-      {{ twenty_secret_values | combine({item.key:
+    twenty_read_secret_values: >-
+      {{ twenty_read_secret_values | combine({item.key:
            lookup('community.hashi_vault.vault_kv2_get', item.value.path,
                   engine_mount_point=item.value.mount,
                   url=(lookup('ansible.builtin.env', 'BAO_ADDR') or lookup('ansible.builtin.env', 'VAULT_ADDR')),
@@ -42,6 +46,7 @@
       - twenty_runtime_settings is mapping
       - twenty_runtime_settings.environment is mapping
       - twenty_runtime_settings.environment.APP_SECRET | default('') | length >= 32
+      - twenty_runtime_settings.environment.ENCRYPTION_KEY | default('x' * 32) | length >= 32
       - twenty_runtime_settings.environment.PG_DATABASE_URL | default('') is match('^postgres(ql)?://.+')
       - twenty_runtime_settings.environment.SERVER_URL | default('') is match('^https://.+')
       - twenty_runtime_environment.IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS == 'true'
@@ -58,7 +63,7 @@
       - twenty_runtime_settings.data_dir | default('') is match('^/.+')
       - twenty_runtime_settings.environment.values() | select('string') | list | length == twenty_runtime_settings.environment | length
     fail_msg: >-
-      Twenty needs an application secret, PostgreSQL URL, HTTPS server URL, valid Redis and
+      Twenty needs an application secret and any encryption key of at least 32 characters, a PostgreSQL URL, HTTPS server URL, valid Redis and
       host binding, and an absolute data directory; storage stays local and email uses the logger driver.
   no_log: true
 

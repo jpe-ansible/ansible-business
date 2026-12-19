@@ -4,6 +4,8 @@
 twenty_runtime_overrides: '{{ apps_current_settings | default({}) }}'
 twenty_runtime_settings: '{{ twenty_derived_settings | combine(twenty_runtime_overrides, recursive=True) }}'
 twenty_secret_values: {}
+# Values the caller supplies win over the ones preflight reads for the current application.
+twenty_resolved_secret_values: '{{ twenty_read_secret_values | default({}) | combine(twenty_secret_values) }}'
 # Secrets the derived settings still need: an override of the value they build skips the read.
 twenty_required_secret_keys: >-
   {{ ([] if 'APP_SECRET' in (twenty_runtime_overrides.environment | default({})) else ['app_secret'])
@@ -21,11 +23,11 @@ twenty_database_host: >-
      (twenty_database_consumer.cluster ~ '.' ~ twenty_inventory.domain) if twenty_database_consumer.cluster is defined else '', true) }}
 twenty_derived_environment: >-
   {{ ({'SERVER_URL': 'https://' ~ twenty_frontend_fqdn} if twenty_frontend_fqdn | length > 0 else {})
-     | combine({'APP_SECRET': twenty_secret_values.app_secret} if 'app_secret' in twenty_secret_values else {})
+     | combine({'APP_SECRET': twenty_resolved_secret_values.app_secret} if 'app_secret' in twenty_resolved_secret_values else {})
      | combine({'PG_DATABASE_URL': 'postgres://' ~ twenty_database_consumer.name ~ ':'
-                ~ (twenty_secret_values.password_secret | urlencode | replace('/', '%2F'))
+                ~ (twenty_resolved_secret_values.password_secret | urlencode | replace('/', '%2F'))
                 ~ '@' ~ twenty_database_host ~ ':5432/' ~ twenty_database_consumer.name}
-               if 'password_secret' in twenty_secret_values and twenty_database_consumer.name is defined
+               if 'password_secret' in twenty_resolved_secret_values and twenty_database_consumer.name is defined
                   and twenty_database_host | length > 0 else {}) }}
 twenty_derived_settings:
   bind_address: 0.0.0.0

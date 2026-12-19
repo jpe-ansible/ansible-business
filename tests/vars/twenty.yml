@@ -1,7 +1,6 @@
 ---
 twenty_test_environment:
   APP_SECRET: '{{ "synthetic-only-" * 3 }}'
-  ENCRYPTION_KEY: '{{ "synthetic-only-" * 3 }}'
   SERVER_URL: https://crm.example.test
   PG_DATABASE_URL: postgresql://example.invalid/test
 twenty_test_ingress_route:
@@ -26,6 +25,11 @@ twenty_test_inventory:
         infrastructure: [biz_docker]
         dependencies: []
     dependencies: {}
+    database_consumers:
+      - name: twenty
+        cluster: postgres-test
+        source_area: biz
+        password_secret: {service: postgres, instance: twenty, access: rw, kind: password}
   containers:
     runtime:
       ip: 192.0.2.10

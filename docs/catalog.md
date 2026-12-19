@@ -29,24 +29,29 @@ The starter has no managed dependency adapters: PostgreSQL and RustFS are existi
 shared services. `biz_docker` is the infrastructure unit ID; its producer root is
 `deployments/biz/docker`.
 
-The `twenty` adapter passes each application's runtime settings to
-`jacobpevans.twenty.twenty`:
+The `twenty` adapter derives each application's settings from the published
+inventory: the guest tagged with the catalog `host_group`, its first storage mount,
+its ingress route, its database consumer, and the OpenBao secrets its
+`secret_paths` reference. `apps_runtime[app_id]` overrides any derived value. It
+passes the result to `jacobpevans.twenty.twenty`:
 
-| Runtime setting | Installer input |
+| Runtime setting, derived default | Installer input |
 | --- | --- |
-| `environment` | `twenty_environment` |
-| `bind_address` | `twenty_bind_address` |
-| `port` | `twenty_port` |
+| `environment`: `SERVER_URL` from the ingress hostname, `APP_SECRET` and `PG_DATABASE_URL` from the referenced secrets | `twenty_environment` |
+| `bind_address`, `0.0.0.0` | `twenty_bind_address` |
+| `port`, the ingress route port | `twenty_port` |
+| `database_host`, `<consumer cluster>.<inventory domain>` | host in `PG_DATABASE_URL` |
 | `external_redis`, default `false` | `twenty_external_redis` |
 | `project_name`, default `twenty-<app_id>` | `twenty_project_name` |
 | `project_dir`, default `/opt/<project_name>` | `twenty_project_dir` |
-| `data_dir`, required absolute path | `twenty_local_storage_path` (`<data_dir>/storage`), `twenty_redis_data_path` (`<data_dir>/redis`) |
+| `data_dir`, the guest's first mount path | `twenty_local_storage_path` (`<data_dir>/storage`), `twenty_redis_data_path` (`<data_dir>/redis`) |
 
 PostgreSQL is always external. The runtime environment requires `APP_SECRET`,
-`ENCRYPTION_KEY`, `SERVER_URL`, and `PG_DATABASE_URL`. Redis runs locally by default
+`SERVER_URL`, and `PG_DATABASE_URL`; Twenty encrypts at rest with `APP_SECRET`
+unless `ENCRYPTION_KEY` is supplied. Redis runs locally by default
 with persistent append-only storage and `noeviction`; omit `REDIS_URL` in this mode.
 Explicit `external_redis: true` requires `REDIS_URL` and a dedicated noeviction
-instance with append-only persistence. Encryption keys must contain at least 32
+instance with append-only persistence. Secrets must contain at least 32
 characters. Supply distinct ports and project paths for multiple applications
 on one host. The installer owns its pinned image version and Compose behavior.
 `SERVER_URL` must use HTTPS for this homelab adapter.

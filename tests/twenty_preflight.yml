@@ -71,7 +71,7 @@
     - name: Reject incomplete runtime settings before dispatch
       ansible.builtin.include_tasks: tasks/twenty_failure.yml
       loop:
-        - ENCRYPTION_KEY
+        - APP_SECRET
         - PG_DATABASE_URL
         - REDIS_URL
       loop_control:
@@ -113,3 +113,36 @@
       loop_control:
         loop_var: twenty_test_invalid
         label: '{{ twenty_test_invalid.name }}'
+
+    - name: Derive host binding, port, data directory and server URL from the inventory
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+        public: true
+      vars:
+        twenty_inventory: >-
+          {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+             | combine({'storage_mounts': [{'volume': '/pool/twenty/data', 'path': '/srv/twenty', 'backup': false}]})}}) }}
+        twenty_runtime_overrides: {}
+        twenty_secret_values:
+          app_secret: '{{ "synthetic-only-" * 3 }}'
+          password_secret: 'p@ss/w:rd'
+
+    - name: Require the derived settings
+      ansible.builtin.assert:
+        that:
+          - twenty_runtime_settings.port | int == 3101
+          - twenty_runtime_settings.data_dir == '/srv/twenty'
+          - twenty_runtime_settings.bind_address == '0.0.0.0'
+          - twenty_runtime_environment.SERVER_URL == 'https://crm.example.test'
+          - twenty_database_host == 'postgres-test.example.test'
+          - twenty_runtime_environment.PG_DATABASE_URL == 'postgres://twenty:p%40ss%2Fw%3Ard@postgres-test.example.test:5432/twenty'
+          - twenty_runtime_environment.APP_SECRET | length >= 32
+      vars:
+        twenty_inventory: >-
+          {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+             | combine({'storage_mounts': [{'volume': '/pool/twenty/data', 'path': '/srv/twenty', 'backup': false}]})}}) }}
+        twenty_runtime_overrides: {}
+        twenty_secret_values:
+          app_secret: '{{ "synthetic-only-" * 3 }}'
+          password_secret: 'p@ss/w:rd'

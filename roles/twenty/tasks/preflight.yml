@@ -1,11 +1,24 @@
 ---
+- name: Read the application secrets the inventory references
+  ansible.builtin.set_fact:
+    twenty_secret_values: >-
+      {{ twenty_secret_values | combine({item.key:
+           lookup('community.hashi_vault.vault_kv2_get', item.value.path,
+                  engine_mount_point=item.value.mount,
+                  url=(lookup('ansible.builtin.env', 'BAO_ADDR') or lookup('ansible.builtin.env', 'VAULT_ADDR')),
+                  token=(lookup('ansible.builtin.env', 'BAO_TOKEN') or lookup('ansible.builtin.env', 'VAULT_TOKEN'))
+           ).secret[item.value.field]}) }}
+  loop: '{{ twenty_guest.secret_paths | default({}) | dict2items }}'
+  loop_control:
+    label: '{{ item.key }}'
+  no_log: true
+
 - name: Require the per-application runtime settings
   ansible.builtin.assert:
     that:
       - twenty_runtime_settings is mapping
       - twenty_runtime_settings.environment is mapping
       - twenty_runtime_settings.environment.APP_SECRET | default('') | length >= 32
-      - twenty_runtime_settings.environment.ENCRYPTION_KEY | default('') | length >= 32
       - twenty_runtime_settings.environment.PG_DATABASE_URL | default('') is match('^postgres(ql)?://.+')
       - twenty_runtime_settings.environment.SERVER_URL | default('') is match('^https://.+')
       - twenty_runtime_environment.IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS == 'true'
@@ -22,8 +35,8 @@
       - twenty_runtime_settings.data_dir | default('') is match('^/.+')
       - twenty_runtime_settings.environment.values() | select('string') | list | length == twenty_runtime_settings.environment | length
     fail_msg: >-
-      Inject valid Twenty encryption, PostgreSQL, Redis, host binding, and absolute
-      data directory settings at runtime; storage stays local and email uses the logger driver.
+      Twenty needs an application secret, PostgreSQL URL, HTTPS server URL, valid Redis and
+      host binding, and an absolute data directory; storage stays local and email uses the logger driver.
   no_log: true
 
 - name: Validate the published application ingress binding

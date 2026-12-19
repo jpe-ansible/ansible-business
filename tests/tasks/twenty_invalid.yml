@@ -11,11 +11,13 @@
         tasks_from: preflight
       vars:
         twenty_inventory: '{{ twenty_test_invalid.inventory | default(twenty_test_inventory) }}'
+        twenty_secret_values: '{{ twenty_test_invalid.secret_values | default(twenty_test_secret_values) }}'
         twenty_runtime_settings: >-
           {{ twenty_test_invalid.runtime if twenty_test_invalid.runtime is defined else
              {'environment': twenty_test_environment | combine(twenty_test_invalid.environment | default({})),
               'port': twenty_test_invalid.port | default(3101),
-              'bind_address': twenty_test_invalid.bind_address | default('0.0.0.0')} }}
+              'bind_address': twenty_test_invalid.bind_address | default('0.0.0.0'),
+              'data_dir': twenty_test_invalid.data_dir | default('/srv/twenty')} }}
   rescue:
     - name: Record the expected validation failure
       ansible.builtin.set_fact:

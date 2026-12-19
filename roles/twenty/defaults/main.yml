@@ -1,7 +1,42 @@
 ---
-twenty_runtime_settings: '{{ apps_current_settings }}'
+# Settings derive from the published inventory and the secrets it references;
+# the optional apps_runtime record overrides any of them.
+twenty_runtime_overrides: '{{ apps_current_settings | default({}) }}'
+twenty_runtime_settings: '{{ twenty_derived_settings | combine(twenty_runtime_overrides, recursive=True) }}'
+twenty_secret_values: {}
+# Values the caller supplies win over the ones preflight reads for the current application.
+twenty_resolved_secret_values: '{{ twenty_read_secret_values | default({}) | combine(twenty_secret_values) }}'
+# Secrets the derived settings still need: an override of the value they build skips the read.
+twenty_required_secret_keys: >-
+  {{ ([] if 'APP_SECRET' in (twenty_runtime_overrides.environment | default({})) else ['app_secret'])
+     + ([] if 'PG_DATABASE_URL' in (twenty_runtime_overrides.environment | default({})) else ['password_secret']) }}
+twenty_guest: >-
+  {{ ((twenty_inventory.containers | default({}) | dict2items
+       | selectattr('value.tags', 'contains', twenty_inventory.apps_catalog.apps[twenty_application_id].host_group)
+       | map(attribute='value') | list) + [{}]) | first }}
+twenty_database_consumer: >-
+  {{ ((twenty_inventory.apps_catalog.database_consumers | default([])
+       | selectattr('name', 'equalto', twenty_application_id) | list) + [{}]) | first }}
+# A database cluster is reachable by its guest name in the inventory domain.
+twenty_database_host: >-
+  {{ twenty_runtime_overrides.database_host | default(
+     (twenty_database_consumer.cluster ~ '.' ~ twenty_inventory.domain) if twenty_database_consumer.cluster is defined else '', true) }}
+twenty_derived_environment: >-
+  {{ ({'SERVER_URL': 'https://' ~ twenty_frontend_fqdn} if twenty_frontend_fqdn | length > 0 else {})
+     | combine({'APP_SECRET': twenty_resolved_secret_values.app_secret} if 'app_secret' in twenty_resolved_secret_values else {})
+     | combine({'PG_DATABASE_URL': 'postgres://' ~ twenty_database_consumer.name ~ ':'
+                ~ (twenty_resolved_secret_values.password_secret | urlencode | replace('/', '%2F'))
+                ~ '@' ~ twenty_database_host ~ ':5432/' ~ twenty_database_consumer.name}
+               if 'password_secret' in twenty_resolved_secret_values and twenty_database_consumer.name is defined
+                  and twenty_database_host | length > 0 else {}) }}
+twenty_derived_settings:
+  bind_address: 0.0.0.0
+  port: '{{ ((twenty_enabled_routes + [{}]) | first).port | default(0) }}'
+  data_dir: '{{ (((twenty_guest.storage_mounts | default([])) + [{}]) | first).path | default("") }}'
+  environment: '{{ twenty_derived_environment }}'
 twenty_runtime_environment: >-
-  {{ {'IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS': 'true'} | combine(twenty_runtime_settings.environment) }}
+  {{ {'IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS': 'true', 'STORAGE_TYPE': 'local', 'EMAIL_DRIVER': 'logger'}
+     | combine(twenty_runtime_settings.environment | default({})) }}
 twenty_inventory: '{{ hostvars["localhost"].tofu_data }}'
 twenty_application_id: '{{ apps_current_id if apps_current_id is defined else apps_preflight_application.key }}'
 twenty_application_routes: >-

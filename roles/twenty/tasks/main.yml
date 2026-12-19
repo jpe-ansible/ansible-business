@@ -15,3 +15,6 @@
     twenty_port: '{{ twenty_runtime_settings.port }}'
     twenty_project_name: '{{ twenty_runtime_settings.project_name | default("twenty-" ~ apps_current_id) }}'
     twenty_project_dir: '{{ twenty_runtime_settings.project_dir | default("/opt/" ~ twenty_project_name) }}'
+    # Uploads and Redis data live on the application's persistent data directory.
+    twenty_local_storage_path: '{{ twenty_runtime_settings.data_dir ~ "/storage" }}'
+    twenty_redis_data_path: '{{ twenty_runtime_settings.data_dir ~ "/redis" }}'

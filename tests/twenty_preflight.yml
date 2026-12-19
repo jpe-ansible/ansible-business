@@ -8,29 +8,19 @@
   vars:
     twenty_application_id: twenty
     twenty_inventory: '{{ twenty_test_inventory }}'
+    twenty_secret_values: '{{ twenty_test_secret_values }}'
     traefik_base_domain: '{{ twenty_test_inventory.domain }}'
   tasks:
-    - name: Accept the source-scoped SMTP relay without per-application credentials
+    - name: Accept explicit local storage and the logger email driver
       ansible.builtin.include_role:
         name: twenty
         tasks_from: preflight
       vars:
         twenty_runtime_settings:
-          environment: >-
-            {{ twenty_test_environment | dict2items |
-               rejectattr('key', 'in', ['EMAIL_SMTP_USER', 'EMAIL_SMTP_PASSWORD']) | items2dict }}
+          environment: '{{ twenty_test_environment | combine({"STORAGE_TYPE": "local", "EMAIL_DRIVER": "logger"}) }}'
           port: 3101
           bind_address: 0.0.0.0
-
-    - name: Accept explicitly empty SMTP credentials as unauthenticated relay mode
-      ansible.builtin.include_role:
-        name: twenty
-        tasks_from: preflight
-      vars:
-        twenty_runtime_settings:
-          environment: '{{ twenty_test_environment | combine({"EMAIL_SMTP_USER": "", "EMAIL_SMTP_PASSWORD": ""}) }}'
-          port: 3101
-          bind_address: 0.0.0.0
+          data_dir: /srv/twenty
 
     - name: Accept the default local Redis runtime without an external Redis URL
       ansible.builtin.include_role:
@@ -41,6 +31,7 @@
           environment: '{{ twenty_test_environment }}'
           port: 3101
           bind_address: 0.0.0.0
+          data_dir: /srv/twenty
 
     - name: Accept binding to the exact published guest interface
       ansible.builtin.include_role:
@@ -51,6 +42,7 @@
           environment: '{{ twenty_test_environment }}'
           port: 3101
           bind_address: '{{ twenty_test_ingress_route.ip }}'
+          data_dir: /srv/twenty
 
     - name: Accept an explicitly configured external Redis runtime
       ansible.builtin.include_role:
@@ -62,6 +54,7 @@
           external_redis: true
           port: 3101
           bind_address: 0.0.0.0
+          data_dir: /srv/twenty
 
     - name: Accept an explicit route FQDN using the platform naming precedence
       ansible.builtin.include_role:
@@ -74,16 +67,14 @@
           environment: '{{ twenty_test_environment | combine({"SERVER_URL": "https://crm.other.example.test"}) }}'
           port: 3101
           bind_address: 0.0.0.0
+          data_dir: /srv/twenty
 
     - name: Reject incomplete runtime settings before dispatch
       ansible.builtin.include_tasks: tasks/twenty_failure.yml
       loop:
-        - ENCRYPTION_KEY
+        - APP_SECRET
         - PG_DATABASE_URL
         - REDIS_URL
-        - STORAGE_S3_SECRET_ACCESS_KEY
-        - EMAIL_SMTP_USER
-        - EMAIL_SMTP_PASSWORD
       loop_control:
         loop_var: twenty_test_missing
 
@@ -91,13 +82,8 @@
       ansible.builtin.include_tasks: tasks/twenty_invalid.yml
       loop:
         - {name: missing_runtime, runtime: {}}
-        - {name: smtp_partial_empty_credential, environment: {EMAIL_SMTP_USER: ''}}
-        - {name: smtp_missing_host, environment: {EMAIL_SMTP_HOST: ''}}
-        - {name: smtp_missing_sender, environment: {EMAIL_FROM_ADDRESS: ''}}
-        - {name: smtp_missing_sender_name, environment: {EMAIL_FROM_NAME: ''}}
-        - {name: smtp_nonnumeric_port, environment: {EMAIL_SMTP_PORT: invalid}}
-        - {name: smtp_zero_port, environment: {EMAIL_SMTP_PORT: '0'}}
-        - {name: smtp_out_of_range_port, environment: {EMAIL_SMTP_PORT: '65536'}}
+        - {name: s3_storage, environment: {STORAGE_TYPE: s3}}
+        - {name: smtp_email, environment: {EMAIL_DRIVER: smtp}}
         - {name: cleartext_public_url, environment: {SERVER_URL: 'http://example.invalid'}}
         - {name: implicit_external_redis, environment: {REDIS_URL: 'redis://example.invalid'}}
         - name: weakened_workspace_creation
@@ -123,6 +109,89 @@
         - {name: loopback_ipv6, bind_address: '::1'}
         - {name: foreign_guest_interface, bind_address: 192.0.2.11}
         - {name: mismatched_frontend, environment: {SERVER_URL: 'https://other.example.test'}}
+        - name: foreign_database_secret
+          inventory: >-
+            {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+               | combine(twenty_test_producer_guest, {'secret_paths': twenty_test_producer_guest.secret_paths
+               | combine({'password_secret': {'mount': 'int', 'path': 'postgres/other/rw', 'field': 'POSTGRES_OTHER_RW_PASSWORD'}})})}}) }}
+          secret_values: {app_secret: synthetic, password_secret: synthetic}
+        - name: missing_database_secret
+          inventory: >-
+            {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+               | combine({'secret_paths': {'app_secret': twenty_test_producer_guest.secret_paths.app_secret}})}}) }}
+        - {name: short_encryption_key, environment: {ENCRYPTION_KEY: short}}
+        - {name: empty_encryption_key, environment: {ENCRYPTION_KEY: ''}}
+        - {name: missing_data_dir, data_dir: ''}
+        - {name: relative_data_dir, data_dir: srv/twenty}
       loop_control:
         loop_var: twenty_test_invalid
         label: '{{ twenty_test_invalid.name }}'
+
+    - name: Derive host binding, port, data directory and server URL from the inventory
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+        public: true
+      vars:
+        twenty_inventory: >-
+          {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+             | combine(twenty_test_producer_guest)}}) }}
+        twenty_runtime_overrides: {}
+        twenty_secret_values:
+          app_secret: '{{ "synthetic-only-" * 3 }}'
+          password_secret: 'p@ss/w:rd'
+
+    - name: Read no OpenBao secret the overrides or the derived settings do not need
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        # Any OpenBao read here would fail: the test has no OpenBao address or token.
+        twenty_inventory: >-
+          {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+             | combine({'secret_paths': twenty_test_producer_guest.secret_paths | combine({
+                 'break_glass_admin_password': {'mount': 'int', 'path': 'twenty/main/rw', 'field': 'TWENTY_MAIN_RW_PASSWORD'}})})}}) }}
+        twenty_runtime_overrides:
+          environment:
+            APP_SECRET: '{{ "synthetic-only-" * 3 }}'
+            PG_DATABASE_URL: postgresql://example.invalid/test
+        twenty_secret_values: {}
+
+    - name: Leave a previous application's reads behind
+      ansible.builtin.set_fact:
+        twenty_read_secret_values: {app_secret: previous-application, password_secret: previous-application}
+
+    - name: Validate an application whose overrides need no secret read
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        twenty_runtime_overrides:
+          environment:
+            APP_SECRET: '{{ "synthetic-only-" * 3 }}'
+            PG_DATABASE_URL: postgresql://example.invalid/test
+        twenty_secret_values: {}
+
+    - name: Require each application to start its secret reads empty
+      ansible.builtin.assert:
+        that:
+          - twenty_read_secret_values == {}
+
+    - name: Require the derived settings
+      ansible.builtin.assert:
+        that:
+          - twenty_runtime_settings.port | int == 3101
+          - twenty_runtime_settings.data_dir == '/srv/twenty'
+          - twenty_runtime_settings.bind_address == '0.0.0.0'
+          - twenty_runtime_environment.SERVER_URL == 'https://crm.example.test'
+          - twenty_database_host == 'postgres-test.example.test'
+          - twenty_runtime_environment.PG_DATABASE_URL == 'postgres://twenty:p%40ss%2Fw%3Ard@postgres-test.example.test:5432/twenty'
+          - twenty_runtime_environment.APP_SECRET | length >= 32
+      vars:
+        twenty_inventory: >-
+          {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+             | combine(twenty_test_producer_guest)}}) }}
+        twenty_runtime_overrides: {}
+        twenty_secret_values:
+          app_secret: '{{ "synthetic-only-" * 3 }}'
+          password_secret: 'p@ss/w:rd'

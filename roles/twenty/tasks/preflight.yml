@@ -1,11 +1,52 @@
 ---
+# The guest record follows the producer's published inventory: tf-homelab-apps
+# deployments/biz/docker/CONTRACT.md (storage_mounts, secret_paths).
+- name: Require the guest's database password reference to be the catalog consumer's secret
+  ansible.builtin.assert:
+    that:
+      - >-
+        twenty_database_consumer.password_secret is not defined
+        or (twenty_guest_password_ref.mount is defined
+            and twenty_guest_password_ref.path | default('') == twenty_catalog_password_ref | dryvist.homelab.secret_path('path')
+            and twenty_guest_password_ref.field | default('') == twenty_catalog_password_ref | dryvist.homelab.secret_path('field'))
+    fail_msg: >-
+      A catalog database consumer needs the guest to publish its password_secret reference,
+      and that reference must resolve to the consumer's password_secret.
+  vars:
+    twenty_guest_password_ref: '{{ (twenty_guest.secret_paths | default({})).password_secret | default({}) }}'
+    twenty_catalog_password_ref: >-
+      {{ twenty_database_consumer.password_secret | combine({
+           'zone': twenty_guest_password_ref.mount | default(''),
+           'kind': twenty_database_consumer.password_secret.kind | default('') | upper}) }}
+
+- name: Start this application's secret reads empty
+  ansible.builtin.set_fact:
+    twenty_read_secret_values: {}
+
+- name: Read the application secrets the inventory references
+  ansible.builtin.set_fact:
+    twenty_read_secret_values: >-
+      {{ twenty_read_secret_values | combine({item.key:
+           lookup('community.hashi_vault.vault_kv2_get', item.value.path,
+                  engine_mount_point=item.value.mount,
+                  url=(lookup('ansible.builtin.env', 'BAO_ADDR') or lookup('ansible.builtin.env', 'VAULT_ADDR')),
+                  token=(lookup('ansible.builtin.env', 'BAO_TOKEN') or lookup('ansible.builtin.env', 'VAULT_TOKEN'))
+           ).secret[item.value.field]}) }}
+  # Only secrets the derived settings still need; a value the caller supplies is not read again.
+  loop: >-
+    {{ twenty_guest.secret_paths | default({}) | dict2items | selectattr('key', 'in', twenty_required_secret_keys)
+       | rejectattr('key', 'in', twenty_secret_values) | list }}
+  loop_control:
+    label: '{{ item.key }}'
+  no_log: true
+
 - name: Require the per-application runtime settings
   ansible.builtin.assert:
     that:
       - twenty_runtime_settings is mapping
       - twenty_runtime_settings.environment is mapping
       - twenty_runtime_settings.environment.APP_SECRET | default('') | length >= 32
-      - twenty_runtime_settings.environment.ENCRYPTION_KEY | default('') | length >= 32
+      - twenty_runtime_settings.environment.ENCRYPTION_KEY | default('x' * 32) | length >= 32
       - twenty_runtime_settings.environment.PG_DATABASE_URL | default('') is match('^postgres(ql)?://.+')
       - twenty_runtime_settings.environment.SERVER_URL | default('') is match('^https://.+')
       - twenty_runtime_environment.IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS == 'true'
@@ -14,48 +55,17 @@
         not (twenty_runtime_settings.external_redis | default(false)) or
         twenty_runtime_settings.environment.REDIS_URL | default('') is match('^rediss?://.+')
       - twenty_runtime_settings.external_redis | default(false) or 'REDIS_URL' not in twenty_runtime_settings.environment
-      - twenty_runtime_settings.environment.STORAGE_TYPE | default('') == 's3'
-      - twenty_runtime_settings.environment.EMAIL_DRIVER | default('') == 'smtp'
+      - twenty_runtime_environment.STORAGE_TYPE == 'local'
+      - twenty_runtime_environment.EMAIL_DRIVER == 'logger'
       - twenty_runtime_settings.port | default(0) | int > 0
       - twenty_runtime_settings.port | default(0) | int < 65536
       - twenty_runtime_settings.bind_address | default('') | length > 0
+      - twenty_runtime_settings.data_dir | default('') is match('^/.+')
       - twenty_runtime_settings.environment.values() | select('string') | list | length == twenty_runtime_settings.environment | length
-    fail_msg: Inject valid Twenty encryption, PostgreSQL, Redis, S3, SMTP, and host binding settings at runtime.
+    fail_msg: >-
+      Twenty needs an application secret and any encryption key of at least 32 characters, a PostgreSQL URL, HTTPS server URL, valid Redis and
+      host binding, and an absolute data directory; storage stays local and email uses the logger driver.
   no_log: true
 
 - name: Validate the published application ingress binding
   ansible.builtin.import_tasks: ingress.yml
-
-- name: Require S3 and SMTP runtime fields
-  ansible.builtin.assert:
-    that:
-      - twenty_runtime_settings.environment[twenty_required_field] | default('') | length > 0
-    fail_msg: Required S3 or SMTP runtime settings are missing.
-  loop:
-    - STORAGE_S3_REGION
-    - STORAGE_S3_NAME
-    - STORAGE_S3_ENDPOINT
-    - STORAGE_S3_ACCESS_KEY_ID
-    - STORAGE_S3_SECRET_ACCESS_KEY
-    - EMAIL_FROM_ADDRESS
-    - EMAIL_FROM_NAME
-    - EMAIL_SMTP_HOST
-    - EMAIL_SMTP_PORT
-  loop_control:
-    loop_var: twenty_required_field
-  no_log: true
-
-- name: Validate SMTP endpoint and paired optional credentials
-  ansible.builtin.assert:
-    that:
-      - twenty_runtime_environment.EMAIL_SMTP_HOST | trim | length > 0
-      - twenty_runtime_environment.EMAIL_FROM_ADDRESS | trim | length > 0
-      - twenty_runtime_environment.EMAIL_FROM_NAME | trim | length > 0
-      - twenty_runtime_environment.EMAIL_SMTP_PORT is match('^[0-9]+$')
-      - twenty_runtime_environment.EMAIL_SMTP_PORT | int > 0
-      - twenty_runtime_environment.EMAIL_SMTP_PORT | int < 65536
-      - >-
-        (twenty_runtime_environment.EMAIL_SMTP_USER | default('') | length > 0) ==
-        (twenty_runtime_environment.EMAIL_SMTP_PASSWORD | default('') | length > 0)
-    fail_msg: SMTP requires a host, valid port, sender, and both credentials or neither.
-  no_log: true

@@ -1,22 +1,8 @@
 ---
 twenty_test_environment:
   APP_SECRET: '{{ "synthetic-only-" * 3 }}'
-  ENCRYPTION_KEY: '{{ "synthetic-only-" * 3 }}'
   SERVER_URL: https://crm.example.test
   PG_DATABASE_URL: postgresql://example.invalid/test
-  STORAGE_TYPE: s3
-  STORAGE_S3_REGION: synthetic
-  STORAGE_S3_NAME: synthetic
-  STORAGE_S3_ENDPOINT: https://example.invalid
-  STORAGE_S3_ACCESS_KEY_ID: synthetic
-  STORAGE_S3_SECRET_ACCESS_KEY: synthetic
-  EMAIL_DRIVER: smtp
-  EMAIL_FROM_ADDRESS: synthetic@example.invalid
-  EMAIL_FROM_NAME: Synthetic
-  EMAIL_SMTP_HOST: example.invalid
-  EMAIL_SMTP_PORT: '587'
-  EMAIL_SMTP_USER: synthetic
-  EMAIL_SMTP_PASSWORD: synthetic
 twenty_test_ingress_route:
   name: twenty
   hostname: crm
@@ -26,6 +12,16 @@ twenty_test_ingress_route:
   public: false
   scheme: http
   ip: 192.0.2.10
+# Guest fields in the shape tf-homelab-apps publishes for each container.
+twenty_test_secret_values:
+  app_secret: '{{ "synthetic-only-" * 3 }}'
+  password_secret: 'p@ss/w:rd'
+twenty_test_producer_guest: &twenty_test_producer_guest
+  storage_mounts:
+    - {volume: /pool/twenty/data, path: /srv/twenty, backup: false}
+  secret_paths:
+    app_secret: {mount: int, path: twenty/main/rw, field: TWENTY_MAIN_RW_APP_SECRET}
+    password_secret: {mount: int, path: postgres/twenty/rw, field: POSTGRES_TWENTY_RW_PASSWORD}
 twenty_test_inventory:
   domain: example.test
   apps_catalog:
@@ -39,8 +35,14 @@ twenty_test_inventory:
         infrastructure: [biz_docker]
         dependencies: []
     dependencies: {}
+    database_consumers:
+      - name: twenty
+        cluster: postgres-test
+        source_area: biz
+        password_secret: {service: postgres, instance: twenty, access: rw, kind: password}
   containers:
     runtime:
+      <<: *twenty_test_producer_guest
       ip: 192.0.2.10
       tags: [twenty]
   ingress: ['{{ twenty_test_ingress_route }}']

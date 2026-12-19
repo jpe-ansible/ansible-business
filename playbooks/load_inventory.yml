@@ -74,7 +74,7 @@
         apply:
           tags: always
       vars:
-        twenty_runtime_settings: '{{ apps_runtime[apps_preflight_application.key] | default({}) }}'
+        twenty_runtime_overrides: '{{ apps_runtime[apps_preflight_application.key] | default({}) }}'
       loop: '{{ apps_selected }}'
       loop_control:
         loop_var: apps_preflight_application

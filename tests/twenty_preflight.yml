@@ -139,6 +139,22 @@
           app_secret: '{{ "synthetic-only-" * 3 }}'
           password_secret: 'p@ss/w:rd'
 
+    - name: Read no OpenBao secret the overrides or the derived settings do not need
+      ansible.builtin.include_role:
+        name: twenty
+        tasks_from: preflight
+      vars:
+        # Any OpenBao read here would fail: the test has no OpenBao address or token.
+        twenty_inventory: >-
+          {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+             | combine({'secret_paths': twenty_test_producer_guest.secret_paths | combine({
+                 'break_glass_admin_password': {'mount': 'int', 'path': 'twenty/main/rw', 'field': 'TWENTY_MAIN_RW_PASSWORD'}})})}}) }}
+        twenty_runtime_overrides:
+          environment:
+            APP_SECRET: '{{ "synthetic-only-" * 3 }}'
+            PG_DATABASE_URL: postgresql://example.invalid/test
+        twenty_secret_values: {}
+
     - name: Require the derived settings
       ansible.builtin.assert:
         that:

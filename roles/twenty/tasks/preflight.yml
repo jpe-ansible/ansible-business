@@ -28,8 +28,10 @@
                   url=(lookup('ansible.builtin.env', 'BAO_ADDR') or lookup('ansible.builtin.env', 'VAULT_ADDR')),
                   token=(lookup('ansible.builtin.env', 'BAO_TOKEN') or lookup('ansible.builtin.env', 'VAULT_TOKEN'))
            ).secret[item.value.field]}) }}
-  # A value the caller already supplies is not read again.
-  loop: '{{ twenty_guest.secret_paths | default({}) | dict2items | rejectattr("key", "in", twenty_secret_values) | list }}'
+  # Only secrets the derived settings still need; a value the caller supplies is not read again.
+  loop: >-
+    {{ twenty_guest.secret_paths | default({}) | dict2items | selectattr('key', 'in', twenty_required_secret_keys)
+       | rejectattr('key', 'in', twenty_secret_values) | list }}
   loop_control:
     label: '{{ item.key }}'
   no_log: true

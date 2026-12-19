@@ -4,6 +4,10 @@
 twenty_runtime_overrides: '{{ apps_current_settings | default({}) }}'
 twenty_runtime_settings: '{{ twenty_derived_settings | combine(twenty_runtime_overrides, recursive=True) }}'
 twenty_secret_values: {}
+# Secrets the derived settings still need: an override of the value they build skips the read.
+twenty_required_secret_keys: >-
+  {{ ([] if 'APP_SECRET' in (twenty_runtime_overrides.environment | default({})) else ['app_secret'])
+     + ([] if 'PG_DATABASE_URL' in (twenty_runtime_overrides.environment | default({})) else ['password_secret']) }}
 twenty_guest: >-
   {{ ((twenty_inventory.containers | default({}) | dict2items
        | selectattr('value.tags', 'contains', twenty_inventory.apps_catalog.apps[twenty_application_id].host_group)

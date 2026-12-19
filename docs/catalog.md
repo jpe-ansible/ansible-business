@@ -32,7 +32,10 @@ shared services. `biz_docker` is the infrastructure unit ID; its producer root i
 The `twenty` adapter derives each application's settings from the published
 inventory: the guest tagged with the catalog `host_group`, its first storage mount,
 its ingress route, its database consumer, and the OpenBao secrets its
-`secret_paths` reference. `apps_runtime[app_id]` overrides any derived value. It
+`secret_paths` reference. The guest's `storage_mounts` and `secret_paths` follow the
+producer contract in `deployments/biz/docker/CONTRACT.md` of `jpe-opentofu/tf-homelab-apps`.
+Its `password_secret` reference must resolve, through `dryvist.homelab.secret_path`, to the
+catalog consumer's `password_secret`. `apps_runtime[app_id]` overrides any derived value. It
 passes the result to `jacobpevans.twenty.twenty`:
 
 | Runtime setting, derived default | Installer input |

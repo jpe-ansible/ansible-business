@@ -1,4 +1,21 @@
 ---
+# The guest record follows the producer's published inventory: tf-homelab-apps
+# deployments/biz/docker/CONTRACT.md (storage_mounts, secret_paths).
+- name: Require the guest's database password reference to be the catalog consumer's secret
+  ansible.builtin.assert:
+    that:
+      - >-
+        twenty_guest.secret_paths.password_secret is not defined
+        or twenty_database_consumer.password_secret is not defined
+        or (twenty_guest.secret_paths.password_secret.path == twenty_catalog_password_ref | dryvist.homelab.secret_path('path')
+            and twenty_guest.secret_paths.password_secret.field == twenty_catalog_password_ref | dryvist.homelab.secret_path('field'))
+    fail_msg: The guest's database password reference must resolve to the catalog consumer's password_secret.
+  vars:
+    twenty_catalog_password_ref: >-
+      {{ twenty_database_consumer.password_secret | combine({
+           'zone': twenty_guest.secret_paths.password_secret.mount | default(''),
+           'kind': twenty_database_consumer.password_secret.kind | default('') | upper}) }}
+
 - name: Read the application secrets the inventory references
   ansible.builtin.set_fact:
     twenty_secret_values: >-
@@ -8,7 +25,8 @@
                   url=(lookup('ansible.builtin.env', 'BAO_ADDR') or lookup('ansible.builtin.env', 'VAULT_ADDR')),
                   token=(lookup('ansible.builtin.env', 'BAO_TOKEN') or lookup('ansible.builtin.env', 'VAULT_TOKEN'))
            ).secret[item.value.field]}) }}
-  loop: '{{ twenty_guest.secret_paths | default({}) | dict2items }}'
+  # A value the caller already supplies is not read again.
+  loop: '{{ twenty_guest.secret_paths | default({}) | dict2items | rejectattr("key", "in", twenty_secret_values) | list }}'
   loop_control:
     label: '{{ item.key }}'
   no_log: true

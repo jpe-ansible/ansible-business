@@ -108,6 +108,12 @@
         - {name: loopback_ipv6, bind_address: '::1'}
         - {name: foreign_guest_interface, bind_address: 192.0.2.11}
         - {name: mismatched_frontend, environment: {SERVER_URL: 'https://other.example.test'}}
+        - name: foreign_database_secret
+          inventory: >-
+            {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
+               | combine(twenty_test_producer_guest, {'secret_paths': twenty_test_producer_guest.secret_paths
+               | combine({'password_secret': {'mount': 'int', 'path': 'postgres/other/rw', 'field': 'POSTGRES_OTHER_RW_PASSWORD'}})})}}) }}
+          secret_values: {app_secret: synthetic, password_secret: synthetic}
         - {name: missing_data_dir, data_dir: ''}
         - {name: relative_data_dir, data_dir: srv/twenty}
       loop_control:
@@ -122,7 +128,7 @@
       vars:
         twenty_inventory: >-
           {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
-             | combine({'storage_mounts': [{'volume': '/pool/twenty/data', 'path': '/srv/twenty', 'backup': false}]})}}) }}
+             | combine(twenty_test_producer_guest)}}) }}
         twenty_runtime_overrides: {}
         twenty_secret_values:
           app_secret: '{{ "synthetic-only-" * 3 }}'
@@ -141,7 +147,7 @@
       vars:
         twenty_inventory: >-
           {{ twenty_test_inventory | combine({'containers': {'runtime': twenty_test_inventory.containers.runtime
-             | combine({'storage_mounts': [{'volume': '/pool/twenty/data', 'path': '/srv/twenty', 'backup': false}]})}}) }}
+             | combine(twenty_test_producer_guest)}}) }}
         twenty_runtime_overrides: {}
         twenty_secret_values:
           app_secret: '{{ "synthetic-only-" * 3 }}'

@@ -12,6 +12,13 @@ twenty_test_ingress_route:
   public: false
   scheme: http
   ip: 192.0.2.10
+# Guest fields in the shape tf-homelab-apps publishes for each container.
+twenty_test_producer_guest:
+  storage_mounts:
+    - {volume: /pool/twenty/data, path: /srv/twenty, backup: false}
+  secret_paths:
+    app_secret: {mount: int, path: twenty/main/rw, field: TWENTY_MAIN_RW_APP_SECRET}
+    password_secret: {mount: int, path: postgres/twenty/rw, field: POSTGRES_TWENTY_RW_PASSWORD}
 twenty_test_inventory:
   domain: example.test
   apps_catalog:

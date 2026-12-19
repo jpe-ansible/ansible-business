@@ -15,6 +15,7 @@
           external_redis: '{{ twenty_test_missing == "REDIS_URL" }}'
           port: 3101
           bind_address: 0.0.0.0
+          data_dir: /srv/twenty
   rescue:
     - name: Record the expected validation failure
       ansible.builtin.set_fact:

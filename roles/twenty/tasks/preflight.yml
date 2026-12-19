@@ -19,8 +19,11 @@
       - twenty_runtime_settings.port | default(0) | int > 0
       - twenty_runtime_settings.port | default(0) | int < 65536
       - twenty_runtime_settings.bind_address | default('') | length > 0
+      - twenty_runtime_settings.data_dir | default('') is match('^/.+')
       - twenty_runtime_settings.environment.values() | select('string') | list | length == twenty_runtime_settings.environment | length
-    fail_msg: Inject valid Twenty encryption, PostgreSQL, Redis, and host binding settings at runtime; storage stays local and email uses the logger driver.
+    fail_msg: >-
+      Inject valid Twenty encryption, PostgreSQL, Redis, host binding, and absolute
+      data directory settings at runtime; storage stays local and email uses the logger driver.
   no_log: true
 
 - name: Validate the published application ingress binding

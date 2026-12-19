@@ -19,6 +19,7 @@
           environment: '{{ twenty_test_environment | combine({"STORAGE_TYPE": "local", "EMAIL_DRIVER": "logger"}) }}'
           port: 3101
           bind_address: 0.0.0.0
+          data_dir: /srv/twenty
 
     - name: Accept the default local Redis runtime without an external Redis URL
       ansible.builtin.include_role:
@@ -29,6 +30,7 @@
           environment: '{{ twenty_test_environment }}'
           port: 3101
           bind_address: 0.0.0.0
+          data_dir: /srv/twenty
 
     - name: Accept binding to the exact published guest interface
       ansible.builtin.include_role:
@@ -39,6 +41,7 @@
           environment: '{{ twenty_test_environment }}'
           port: 3101
           bind_address: '{{ twenty_test_ingress_route.ip }}'
+          data_dir: /srv/twenty
 
     - name: Accept an explicitly configured external Redis runtime
       ansible.builtin.include_role:
@@ -50,6 +53,7 @@
           external_redis: true
           port: 3101
           bind_address: 0.0.0.0
+          data_dir: /srv/twenty
 
     - name: Accept an explicit route FQDN using the platform naming precedence
       ansible.builtin.include_role:
@@ -62,6 +66,7 @@
           environment: '{{ twenty_test_environment | combine({"SERVER_URL": "https://crm.other.example.test"}) }}'
           port: 3101
           bind_address: 0.0.0.0
+          data_dir: /srv/twenty
 
     - name: Reject incomplete runtime settings before dispatch
       ansible.builtin.include_tasks: tasks/twenty_failure.yml
@@ -103,6 +108,8 @@
         - {name: loopback_ipv6, bind_address: '::1'}
         - {name: foreign_guest_interface, bind_address: 192.0.2.11}
         - {name: mismatched_frontend, environment: {SERVER_URL: 'https://other.example.test'}}
+        - {name: missing_data_dir, data_dir: ''}
+        - {name: relative_data_dir, data_dir: srv/twenty}
       loop_control:
         loop_var: twenty_test_invalid
         label: '{{ twenty_test_invalid.name }}'

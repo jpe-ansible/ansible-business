@@ -40,6 +40,7 @@ The `twenty` adapter passes each application's runtime settings to
 | `external_redis`, default `false` | `twenty_external_redis` |
 | `project_name`, default `twenty-<app_id>` | `twenty_project_name` |
 | `project_dir`, default `/opt/<project_name>` | `twenty_project_dir` |
+| `data_dir`, required absolute path | `twenty_local_storage_path` (`<data_dir>/storage`), `twenty_redis_data_path` (`<data_dir>/redis`) |
 
 PostgreSQL is always external. The runtime environment requires `APP_SECRET`,
 `ENCRYPTION_KEY`, `SERVER_URL`, and `PG_DATABASE_URL`. Redis runs locally by default
@@ -61,8 +62,10 @@ are documented in the [pinned Twenty configuration source][twenty-config].
 [twenty-config]:
   https://github.com/twentyhq/twenty/blob/twenty/v2.70.0/packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts
 
-Twenty keeps uploaded files in its default local storage under the Compose
-project directory, and sends no mail: the consumer sets `STORAGE_TYPE=local` and
+Twenty keeps uploaded files in its default local storage, bind-mounted from
+`<data_dir>/storage`; local Redis data lives in `<data_dir>/redis`. Point
+`data_dir` at the application's persistent, backed-up data mount. Twenty sends no
+mail: the consumer sets `STORAGE_TYPE=local` and
 `EMAIL_DRIVER=logger` and rejects any other value. These settings are validated
 on the controller before Docker or dependency roles run. This consumer does not
 provision PostgreSQL or its infrastructure.

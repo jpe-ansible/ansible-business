@@ -8,7 +8,7 @@ collections:
     version: v0.2.2
   - name: https://github.com/jpe-ansible/ansible-collection-twenty.git
     type: git
-    version: 0.3.0
+    version: 0.4.0
   - name: amazon.aws
     version: '12.1.0'
   - name: community.hashi_vault

@@ -12,9 +12,7 @@
     - name: Keep synthetic runtime inputs for the imported inventory play
       ansible.builtin.set_fact:
         apps_test_runtime_environment: >-
-          {{ twenty_test_environment | dict2items |
-             rejectattr('key', 'in', ['EMAIL_SMTP_USER', 'EMAIL_SMTP_PASSWORD']) | items2dict |
-             combine({'SERVER_URL': 'https://' ~
+          {{ twenty_test_environment | combine({'SERVER_URL': 'https://' ~
              apps_test_producer_inventory.ingress[0].hostname ~ '.' ~ apps_test_producer_inventory.domain}) }}
         apps_test_frontend_base: '{{ apps_test_producer_inventory.domain }}'
 

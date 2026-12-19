@@ -1,7 +1,8 @@
 ---
 twenty_runtime_settings: '{{ apps_current_settings }}'
 twenty_runtime_environment: >-
-  {{ {'IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS': 'true'} | combine(twenty_runtime_settings.environment) }}
+  {{ {'IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS': 'true', 'STORAGE_TYPE': 'local', 'EMAIL_DRIVER': 'logger'}
+     | combine(twenty_runtime_settings.environment) }}
 twenty_inventory: '{{ hostvars["localhost"].tofu_data }}'
 twenty_application_id: '{{ apps_current_id if apps_current_id is defined else apps_preflight_application.key }}'
 twenty_application_routes: >-

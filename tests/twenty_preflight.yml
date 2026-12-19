@@ -10,25 +10,13 @@
     twenty_inventory: '{{ twenty_test_inventory }}'
     traefik_base_domain: '{{ twenty_test_inventory.domain }}'
   tasks:
-    - name: Accept the source-scoped SMTP relay without per-application credentials
+    - name: Accept explicit local storage and the logger email driver
       ansible.builtin.include_role:
         name: twenty
         tasks_from: preflight
       vars:
         twenty_runtime_settings:
-          environment: >-
-            {{ twenty_test_environment | dict2items |
-               rejectattr('key', 'in', ['EMAIL_SMTP_USER', 'EMAIL_SMTP_PASSWORD']) | items2dict }}
-          port: 3101
-          bind_address: 0.0.0.0
-
-    - name: Accept explicitly empty SMTP credentials as unauthenticated relay mode
-      ansible.builtin.include_role:
-        name: twenty
-        tasks_from: preflight
-      vars:
-        twenty_runtime_settings:
-          environment: '{{ twenty_test_environment | combine({"EMAIL_SMTP_USER": "", "EMAIL_SMTP_PASSWORD": ""}) }}'
+          environment: '{{ twenty_test_environment | combine({"STORAGE_TYPE": "local", "EMAIL_DRIVER": "logger"}) }}'
           port: 3101
           bind_address: 0.0.0.0
 
@@ -81,9 +69,6 @@
         - ENCRYPTION_KEY
         - PG_DATABASE_URL
         - REDIS_URL
-        - STORAGE_S3_SECRET_ACCESS_KEY
-        - EMAIL_SMTP_USER
-        - EMAIL_SMTP_PASSWORD
       loop_control:
         loop_var: twenty_test_missing
 
@@ -91,13 +76,8 @@
       ansible.builtin.include_tasks: tasks/twenty_invalid.yml
       loop:
         - {name: missing_runtime, runtime: {}}
-        - {name: smtp_partial_empty_credential, environment: {EMAIL_SMTP_USER: ''}}
-        - {name: smtp_missing_host, environment: {EMAIL_SMTP_HOST: ''}}
-        - {name: smtp_missing_sender, environment: {EMAIL_FROM_ADDRESS: ''}}
-        - {name: smtp_missing_sender_name, environment: {EMAIL_FROM_NAME: ''}}
-        - {name: smtp_nonnumeric_port, environment: {EMAIL_SMTP_PORT: invalid}}
-        - {name: smtp_zero_port, environment: {EMAIL_SMTP_PORT: '0'}}
-        - {name: smtp_out_of_range_port, environment: {EMAIL_SMTP_PORT: '65536'}}
+        - {name: s3_storage, environment: {STORAGE_TYPE: s3}}
+        - {name: smtp_email, environment: {EMAIL_DRIVER: smtp}}
         - {name: cleartext_public_url, environment: {SERVER_URL: 'http://example.invalid'}}
         - {name: implicit_external_redis, environment: {REDIS_URL: 'redis://example.invalid'}}
         - name: weakened_workspace_creation

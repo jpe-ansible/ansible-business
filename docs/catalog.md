@@ -61,25 +61,16 @@ are documented in the [pinned Twenty configuration source][twenty-config].
 [twenty-config]:
   https://github.com/twentyhq/twenty/blob/twenty/v2.70.0/packages/twenty-server/src/engine/core-modules/twenty-config/config-variables.ts
 
-The consumer requires `STORAGE_TYPE=s3` and all `STORAGE_S3_REGION`,
-`STORAGE_S3_NAME`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_ACCESS_KEY_ID`, and
-`STORAGE_S3_SECRET_ACCESS_KEY` fields. SMTP requires `EMAIL_DRIVER=smtp`,
-`EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME`, `EMAIL_SMTP_HOST`, and a numeric
-`EMAIL_SMTP_PORT` from 1 through 65535. Supply both `EMAIL_SMTP_USER` and
-`EMAIL_SMTP_PASSWORD`, or omit both; a partial credential pair is rejected.
-Both fields may also be empty to select unauthenticated relay mode. These
-settings are validated on the controller before Docker or dependency roles run.
-Use unauthenticated mode only with the existing internal relay restricted by a
-private-network source allowlist. It requires no per-application SMTP account;
-the relay's source restrictions remain mandatory. Keep TLS enabled.
-The storage fields point to the existing RustFS service; this consumer does not
-provision PostgreSQL, object storage, or their infrastructure.
+Twenty keeps uploaded files in its default local storage under the Compose
+project directory, and sends no mail: the consumer sets `STORAGE_TYPE=local` and
+`EMAIL_DRIVER=logger` and rejects any other value. These settings are validated
+on the controller before Docker or dependency roles run. This consumer does not
+provision PostgreSQL or its infrastructure.
 
 Inject runtime values through the existing secret provider or automation job's
 in-memory variable interface. Keep credentials out of inventory, catalog files,
 command-line values, and repository examples. The adapter forwards the complete
-`environment` dictionary, including the installer's supported S3 storage and
-SMTP settings, without embedding connection details or secret literals. Secret
+`environment` dictionary without embedding connection details or secret literals. Secret
 retrieval remains outside the installer and consumer adapters. The optional
 inventory injector uses the maintained `community.hashi_vault.vault_kv2_get`
 lookup when the runner supplies both `APPS_RUNTIME_SECRET_PATH` and

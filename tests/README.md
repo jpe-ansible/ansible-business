@@ -28,7 +28,8 @@ assertion message. The CLI scenarios exercise Ansible's actual tag filtering.
 The inventory scenario runs the production resolver against a generated local
 publication and asserts exact groups, scoped hosts, and container transport.
 Twenty preflight accepts a synthetic complete environment and rejects missing
-encryption, database, Redis, S3, or SMTP inputs. These are orchestration tests;
+encryption, database, or Redis inputs, S3 storage, and the SMTP email driver.
+These are orchestration tests;
 they do not claim a live application deployment.
 
 The shared scope cases use `tests/fixtures/apps_catalog.json`, an unchanged copy

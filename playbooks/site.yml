@@ -19,6 +19,15 @@
           - selinux
           - virtual
 
+    # Packages come only from the platform apt cache; isolated networks have no other route.
+    - name: Route every selected host's apt through the platform cache
+      ansible.builtin.include_role:
+        name: dryvist.homelab.apt_cache_client
+        apply:
+          tags: always
+      vars:
+        tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
+
     - name: Establish the shared Docker baseline
       ansible.builtin.include_role:
         name: jacobpevans.platform.docker_engine

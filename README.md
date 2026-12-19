@@ -42,7 +42,9 @@ The Docker baseline uses `jacobpevans.platform.docker_engine`. All selected
 prerequisites complete before application dispatch begins. A failed dependency
 halts convergence.
 
-Every selected guest, including dependency hosts, receives `node_exporter` on
+Every selected guest, including dependency hosts, first routes apt through the
+platform package cache with `dryvist.homelab.apt_cache_client`, using the
+inventory's `cache_proxy_urls.apt_cache`, then receives `node_exporter` on
 port 9100, bound to its default IPv4 address when available, and forwards
 journald logs through `dryvist.homelab.syslog_forwarder`, using the resolved
 inventory and runtime environment for its target. Docker hosts configure the

@@ -9,11 +9,52 @@
   any_errors_fatal: true
   tags: always
   tasks:
+    - name: Gather the minimum facts required by guest baseline roles
+      ansible.builtin.setup:
+        gather_subset:
+          - "!all"
+          - min
+          - hardware
+          - network
+          - selinux
+          - virtual
+
     - name: Establish the shared Docker baseline
       ansible.builtin.include_role:
         name: jacobpevans.platform.docker_engine
         apply:
           tags: always
+      vars:
+        docker_engine_configure_daemon_json: true
+        tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
+      when: >-
+        inventory_hostname in (hostvars['localhost'].apps_selected |
+        map(attribute='value.host_group') | map('extract', groups) | flatten | unique)
+
+    - name: Configure node metrics on every selected host
+      ansible.builtin.include_role:
+        name: prometheus.prometheus.node_exporter
+        apply:
+          tags: always
+      vars:
+        node_exporter_web_listen_address: >-
+          {{ ansible_facts.get('default_ipv4', {}).get('address', '0.0.0.0') }}:9100
+
+    - name: Forward every selected host journal to syslog
+      ansible.builtin.include_role:
+        name: dryvist.homelab.syslog_forwarder
+        apply:
+          tags: always
+      vars:
+        tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
+
+    - name: Configure container metrics on Docker hosts
+      ansible.builtin.include_role:
+        name: prometheus.prometheus.cadvisor
+        apply:
+          tags: always
+      vars:
+        cadvisor_port: 8080
       when: >-
         inventory_hostname in (hostvars['localhost'].apps_selected |
         map(attribute='value.host_group') | map('extract', groups) | flatten | unique)

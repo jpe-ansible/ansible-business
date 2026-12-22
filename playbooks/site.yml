@@ -19,14 +19,12 @@
           - selinux
           - virtual
 
-    # Packages come only from the platform apt cache; isolated networks have no other route.
-    - name: Route every selected host's apt through the platform cache
-      ansible.builtin.include_role:
-        name: dryvist.homelab.apt_cache_client
-        apply:
-          tags: always
-      vars:
-        tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
+    # Isolated networks reach their package mirrors only over HTTPS.
+    - name: Fetch every selected host's packages over HTTPS
+      ansible.builtin.replace:
+        path: /etc/apt/sources.list.d/debian.sources
+        regexp: '^(URIs:\s+)http://'
+        replace: '\1https://'
 
     - name: Establish the shared Docker baseline
       ansible.builtin.include_role:
@@ -36,6 +34,11 @@
       vars:
         docker_engine_configure_daemon_json: true
         tofu_data: "{{ hostvars['localhost']['tofu_data'] }}"
+        apps_registry_urls: "{{ tofu_data.cache_proxy_urls.registry | default([]) }}"
+        docker_engine_daemon_json_registry: >-
+          {{ {'registry-mirrors': apps_registry_urls,
+              'insecure-registries': apps_registry_urls | map('urlsplit', 'netloc') | list}
+             if apps_registry_urls | length > 0 else {} }}
       when: >-
         inventory_hostname in (hostvars['localhost'].apps_selected |
         map(attribute='value.host_group') | map('extract', groups) | flatten | unique)

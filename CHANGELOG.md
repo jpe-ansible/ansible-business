@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.1](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.7.0...v0.7.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **ai_trader:** find the route by its hyphenated name ([#20](https://github.com/jpe-ansible/ansible-homelab-apps/issues/20)) ([f468faa](https://github.com/jpe-ansible/ansible-homelab-apps/commit/f468faa1e646036a1830c6f718ccc47a2e88713d))
+* **connection:** manage containers without a terminal ([#21](https://github.com/jpe-ansible/ansible-homelab-apps/issues/21)) ([3aa3d57](https://github.com/jpe-ansible/ansible-homelab-apps/commit/3aa3d57106cee371b255db4717aac9fa33176684))
+* **deps:** use ai-trader collection 0.5.0 ([#18](https://github.com/jpe-ansible/ansible-homelab-apps/issues/18)) ([6e9f30c](https://github.com/jpe-ansible/ansible-homelab-apps/commit/6e9f30c905ebbbea32f9f90ab7f2505b2cd0dd30))
+
 ## [0.7.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.6.0...v0.7.0) (2026-12-22)
 
 

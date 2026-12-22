@@ -1,3 +1,4 @@
 ---
+profile: production
 kinds:
   - playbook: '**/tests/*.yml'

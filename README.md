@@ -42,13 +42,14 @@ The Docker baseline uses `jacobpevans.platform.docker_engine`. All selected
 prerequisites complete before application dispatch begins. A failed dependency
 halts convergence.
 
-Every selected guest, including dependency hosts, first routes apt through the
-platform package cache with `dryvist.homelab.apt_cache_client`, using the
-inventory's `cache_proxy_urls.apt_cache`, then receives `node_exporter` on
+Every selected guest, including dependency hosts, first switches its Debian
+package sources to HTTPS, then receives `node_exporter` on
 port 9100, bound to its default IPv4 address when available, and forwards
 journald logs through `dryvist.homelab.syslog_forwarder`, using the resolved
 inventory and runtime environment for its target. Docker hosts configure the
-daemon to use journald for container logs and run cAdvisor on port 8080.
+daemon to use journald for container logs, pull Docker Hub images through the
+registry caches in the inventory's `cache_proxy_urls.registry`, and run cAdvisor
+on port 8080.
 
 The starter catalog selects Twenty on `biz_docker` with no managed dependency
 roles. PostgreSQL and RustFS are existing shared services supplied through runtime

@@ -14,8 +14,10 @@ ai_trader_accounts: >-
   {{ dict(ai_trader_agent_secrets | map(attribute='key') | map('regex_replace', '^agent_', '')
           | zip(ai_trader_agent_secrets | map(attribute='value')))
      | dict2items(key_name='name', value_name='password') }}
+# Application ids take underscores, route names take hyphens.
 ai_trader_application_routes: >-
-  {{ ai_trader_inventory.ingress | default([]) | selectattr('name', 'equalto', apps_current_id) | list }}
+  {{ ai_trader_inventory.ingress | default([])
+     | selectattr('name', 'equalto', apps_current_id | replace('_', '-')) | list }}
 ai_trader_enabled_routes: >-
   {{ (ai_trader_application_routes | rejectattr('enabled', 'defined') | list) +
      (ai_trader_application_routes | selectattr('enabled', 'defined') | selectattr('enabled', 'equalto', true) | list) }}

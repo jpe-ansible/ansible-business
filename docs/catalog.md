@@ -80,6 +80,7 @@ provision PostgreSQL or its infrastructure.
 
 The `ai_trader` adapter takes the address, port and data directory from the published
 inventory as well, and requires one enabled ingress route that is private and behind SSO.
+The route is named `ai-trader`: route names take hyphens where application ids take underscores.
 The rest also comes from the published inventory:
 
 | Inventory field | Installer input |

@@ -1,10 +1,19 @@
 ---
-ai_trader_settings: '{{ apps_current_settings | default({}) }}'
 ai_trader_inventory: '{{ hostvars["localhost"].tofu_data }}'
+ai_trader_application: '{{ ai_trader_inventory.apps_catalog.apps[apps_current_id] }}'
 ai_trader_guest: >-
   {{ ((ai_trader_inventory.containers | default({}) | dict2items
-       | selectattr('value.tags', 'contains', ai_trader_inventory.apps_catalog.apps[apps_current_id].host_group)
+       | selectattr('value.tags', 'contains', ai_trader_application.host_group)
        | map(attribute='value') | list) + [{}]) | first }}
+# Values the caller supplies win over the ones preflight reads through the guest's secret_paths.
+ai_trader_secret_values: {}
+ai_trader_secrets: '{{ ai_trader_read_secret_values | default({}) | combine(ai_trader_secret_values) }}'
+# Every secret named agent_<name> is the password of one trading account.
+ai_trader_agent_secrets: "{{ ai_trader_secrets | dict2items | selectattr('key', 'match', '^agent_') | list }}"
+ai_trader_accounts: >-
+  {{ dict(ai_trader_agent_secrets | map(attribute='key') | map('regex_replace', '^agent_', '')
+          | zip(ai_trader_agent_secrets | map(attribute='value')))
+     | dict2items(key_name='name', value_name='password') }}
 ai_trader_application_routes: >-
   {{ ai_trader_inventory.ingress | default([]) | selectattr('name', 'equalto', apps_current_id) | list }}
 ai_trader_enabled_routes: >-

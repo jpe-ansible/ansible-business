@@ -1,0 +1,60 @@
+---
+- name: Validate the AI-Trader adapter without service credentials
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    apps_current_id: ai-trader
+    traefik_base_domain: example.test
+    ai_trader_test_route:
+      {name: ai-trader, hostname: trader, port: 3000, sso: true, public: false, scheme: http, ip: 192.0.2.20}
+    ai_trader_test_build_host: {address: builder.example.test, user: builder, ssh_host_key: ssh-ed25519 synthetic}
+    ai_trader_secret_values: '{{ ai_trader_test_case.secrets | default(ai_trader_test_secrets) }}'
+    ai_trader_test_secrets: {own_database_password: '{{ "synthetic" * 3 }}', agent_one: synthetic-one}
+    ai_trader_inventory:
+      domain: example.test
+      apps_catalog:
+        apps:
+          ai-trader:
+            host_group: ai-trader
+            build_host: '{{ ai_trader_test_build_host | combine(ai_trader_test_case.build_host | default({})) }}'
+      containers:
+        other: {ip: 192.0.2.10, tags: [twenty], storage_mounts: [{path: /srv/other}]}
+        runtime: {ip: 192.0.2.20, tags: [ai-trader], storage_mounts: [{path: /srv/ai-trader}]}
+      ingress: ['{{ ai_trader_test_route | combine(ai_trader_test_case.route | default({})) }}']
+  tasks:
+    - name: Accept a private route to the application guest
+      ansible.builtin.include_role:
+        name: ai_trader
+        tasks_from: preflight
+        public: true
+      vars:
+        ai_trader_test_case: {}
+
+    - name: Require the derived address, data directory and accounts
+      ansible.builtin.assert:
+        that:
+          - ai_trader_fqdn == 'trader.example.test'
+          - ai_trader_guest.storage_mounts[0].path == '/srv/ai-trader'
+          - "ai_trader_accounts == [{'name': 'one', 'password': 'synthetic-one'}]"
+      vars:
+        ai_trader_test_case: {}
+
+    - name: Require an apex route to use the base domain itself
+      ansible.builtin.assert:
+        that: ai_trader_fqdn == 'example.test'
+      vars:
+        ai_trader_test_case: {route: {apex: true}}
+
+    - name: Reject unsafe or incomplete settings
+      ansible.builtin.include_tasks: tasks/ai_trader_invalid.yml
+      loop:
+        - {name: public_ingress, route: {public: true}}
+        - {name: ingress_without_sso, route: {sso: false}}
+        - {name: disabled_ingress, route: {enabled: false}}
+        - {name: foreign_guest, route: {ip: 192.0.2.10}}
+        - {name: missing_database_password, secrets: {}}
+        - {name: unpinned_build_host, build_host: {ssh_host_key: ''}}
+      loop_control:
+        loop_var: ai_trader_test_case
+        label: '{{ ai_trader_test_case.name }}'

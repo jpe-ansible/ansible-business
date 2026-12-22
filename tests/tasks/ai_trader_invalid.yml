@@ -1,0 +1,19 @@
+---
+- name: Exercise an invalid AI-Trader configuration
+  block:
+    - name: Reset the expected rejection
+      ansible.builtin.set_fact:
+        ai_trader_test_rejected: false
+
+    - name: Validate the configuration
+      ansible.builtin.include_role:
+        name: ai_trader
+        tasks_from: preflight
+  rescue:
+    - name: Record the expected validation failure
+      ansible.builtin.set_fact:
+        ai_trader_test_rejected: true
+
+- name: Require rejection of the invalid configuration
+  ansible.builtin.assert:
+    that: ai_trader_test_rejected

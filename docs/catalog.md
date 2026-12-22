@@ -78,6 +78,17 @@ mail: the consumer sets `STORAGE_TYPE=local` and
 on the controller before Docker or dependency roles run. This consumer does not
 provision PostgreSQL or its infrastructure.
 
+The `ai_trader` adapter takes the address, port and data directory from the published
+inventory as well, and requires one enabled ingress route that is private and behind SSO.
+The rest also comes from the published inventory:
+
+| Inventory field | Installer input |
+| --- | --- |
+| Guest secret `own_database_password`, at least 24 letters and digits | `ai_trader_database_password` |
+| Guest secrets named `agent_<name>` | `ai_trader_agents`, one trading account each |
+| Catalog `build_host`: `address`, `user` and public `ssh_host_key` of a guest with Docker and Buildx | `ai_trader_build_host` |
+| Catalog `build_host.args`, optional | `ai_trader_build_args` |
+
 Inject runtime values through the existing secret provider or automation job's
 in-memory variable interface. Keep credentials out of inventory, catalog files,
 command-line values, and repository examples. The adapter forwards the complete

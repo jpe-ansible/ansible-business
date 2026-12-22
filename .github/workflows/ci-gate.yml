@@ -42,6 +42,8 @@ jobs:
         run: ansible-playbook tests/inventory.yml
       - name: Verify Twenty preflight
         run: ansible-playbook tests/twenty_preflight.yml
+      - name: Verify AI-Trader preflight
+        run: ansible-playbook tests/ai_trader.yml
       - name: Verify optional runtime source
         run: ansible-playbook tests/runtime_source.yml
       - name: Verify guest observability baseline

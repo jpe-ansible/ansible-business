@@ -67,17 +67,18 @@
            | unique | map('extract', groups) | flatten | unique }}
       changed_when: false
 
-    - name: Validate selected Twenty settings before any remote changes
+    - name: Validate the selected applications' settings before any remote changes
       ansible.builtin.include_role:
-        name: twenty
+        name: '{{ apps_preflight_application.value.role }}'
         tasks_from: preflight
         apply:
           tags: always
       vars:
-        twenty_runtime_overrides: '{{ apps_runtime[apps_preflight_application.key] | default({}) }}'
+        apps_current_id: '{{ apps_preflight_application.key }}'
+        apps_current_settings: '{{ apps_runtime[apps_preflight_application.key] | default({}) }}'
       loop: '{{ apps_selected }}'
       loop_control:
         loop_var: apps_preflight_application
         label: '{{ apps_preflight_application.key }}'
-      when: apps_preflight_application.value.role == 'twenty'
+      when: apps_preflight_application.value.role in ['twenty', 'ai_trader']
       no_log: true

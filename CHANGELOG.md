@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.6.0...v0.7.0) (2026-12-22)
+
+
+### Features
+
+* **ai_trader:** deploy AI-Trader on its own guest ([#14](https://github.com/jpe-ansible/ansible-homelab-apps/issues/14)) ([c2590ee](https://github.com/jpe-ansible/ansible-homelab-apps/commit/c2590ee01c21d02c04229b3eda3f52c4867dd0a1))
+
+
+### Bug Fixes
+
+* **lint:** use the production profile ([#16](https://github.com/jpe-ansible/ansible-homelab-apps/issues/16)) ([2fad16e](https://github.com/jpe-ansible/ansible-homelab-apps/commit/2fad16e9eda6d4dafb3fe0088558cbfffb0ccfd4))
+* **site:** forward logs over UDP ([#17](https://github.com/jpe-ansible/ansible-homelab-apps/issues/17)) ([06de698](https://github.com/jpe-ansible/ansible-homelab-apps/commit/06de69839ed4d677560c28f95e21ec6812bd8d96))
+
 ## [0.6.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.5.0...v0.6.0) (2026-12-22)
 
 

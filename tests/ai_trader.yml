@@ -1,0 +1,51 @@
+---
+- name: Validate the AI-Trader adapter without service credentials
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    apps_current_id: ai-trader
+    traefik_base_domain: example.test
+    ai_trader_test_route:
+      {name: ai-trader, hostname: trader, port: 3000, sso: true, public: false, scheme: http, ip: 192.0.2.20}
+    ai_trader_test_settings:
+      database_password: '{{ "synthetic" * 3 }}'
+      build_host: {node: node-one, vmid: 101}
+    ai_trader_inventory:
+      domain: example.test
+      apps_catalog: {apps: {ai-trader: {host_group: ai-trader}}}
+      containers:
+        other: {ip: 192.0.2.10, tags: [twenty], storage_mounts: [{path: /srv/other}]}
+        runtime: {ip: 192.0.2.20, tags: [ai-trader], storage_mounts: [{path: /srv/ai-trader}]}
+      ingress: ['{{ ai_trader_test_route | combine(ai_trader_test_case.route | default({})) }}']
+    apps_current_settings: '{{ ai_trader_test_case.settings | default(ai_trader_test_settings) }}'
+  tasks:
+    - name: Accept a private route to the application guest
+      ansible.builtin.include_role:
+        name: ai_trader
+        tasks_from: preflight
+        public: true
+      vars:
+        ai_trader_test_case: {}
+
+    - name: Require the derived address and data directory
+      ansible.builtin.assert:
+        that:
+          - ai_trader_fqdn == 'trader.example.test'
+          - ai_trader_guest.storage_mounts[0].path == '/srv/ai-trader'
+      vars:
+        ai_trader_test_case: {}
+
+    - name: Reject unsafe or incomplete settings
+      ansible.builtin.include_tasks: tasks/ai_trader_invalid.yml
+      loop:
+        - {name: public_ingress, route: {public: true}}
+        - {name: ingress_without_sso, route: {sso: false}}
+        - {name: disabled_ingress, route: {enabled: false}}
+        - {name: foreign_guest, route: {ip: 192.0.2.10}}
+        - {name: missing_settings, settings: {}}
+        - name: missing_build_host
+          settings: {database_password: '{{ "synthetic" * 3 }}'}
+      loop_control:
+        loop_var: ai_trader_test_case
+        label: '{{ ai_trader_test_case.name }}'

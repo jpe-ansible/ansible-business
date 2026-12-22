@@ -1,0 +1,22 @@
+---
+- name: Require private SSO ingress to the application guest
+  ansible.builtin.assert:
+    that:
+      - ai_trader_enabled_routes | length == 1
+      - ai_trader_route.sso is boolean and ai_trader_route.sso
+      - ai_trader_route.public is boolean and not ai_trader_route.public
+      - ai_trader_route.scheme == 'http'
+      - ai_trader_route.port is integer
+      - ai_trader_route.ip == ai_trader_guest.ip
+      - ai_trader_route.fqdn is defined or ai_trader_base_domain | length > 0
+    fail_msg: AI-Trader needs exactly one enabled ingress route to its own guest, private and behind SSO.
+
+- name: Require the runtime settings
+  ansible.builtin.assert:
+    that:
+      - ai_trader_guest.storage_mounts | length > 0
+      - ai_trader_settings.database_password | default('') | length >= 24
+      - ai_trader_settings.build_host.node | default('') | length > 0
+      - ai_trader_settings.build_host.vmid | default(0) | int > 0
+    fail_msg: AI-Trader needs a data mount, a database password of at least 24 characters and a build host.
+  no_log: true

@@ -9,6 +9,7 @@ installed:
 ANSIBLE_ROLES_PATH=roles:tests/roles ansible-playbook tests/selection.yml
 ansible-playbook tests/inventory.yml
 ansible-playbook tests/twenty_preflight.yml
+ansible-playbook tests/ai_trader.yml
 ansible-playbook tests/cli_failures.yml
 ansible-playbook tests/cli.yml --tags area_biz -e expected_apps=100 -e expected_dependencies=2
 ansible-playbook tests/cli.yml --tags app_biz_app_one -e expected_apps=1 -e expected_dependencies=2

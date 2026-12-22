@@ -1,0 +1,18 @@
+---
+ai_trader_settings: '{{ apps_current_settings | default({}) }}'
+ai_trader_inventory: '{{ hostvars["localhost"].tofu_data }}'
+ai_trader_guest: >-
+  {{ ((ai_trader_inventory.containers | default({}) | dict2items
+       | selectattr('value.tags', 'contains', ai_trader_inventory.apps_catalog.apps[apps_current_id].host_group)
+       | map(attribute='value') | list) + [{}]) | first }}
+ai_trader_application_routes: >-
+  {{ ai_trader_inventory.ingress | default([]) | selectattr('name', 'equalto', apps_current_id) | list }}
+ai_trader_enabled_routes: >-
+  {{ (ai_trader_application_routes | rejectattr('enabled', 'defined') | list) +
+     (ai_trader_application_routes | selectattr('enabled', 'defined') | selectattr('enabled', 'equalto', true) | list) }}
+ai_trader_route: '{{ (ai_trader_enabled_routes + [{}]) | first }}'
+# Match the existing platform Traefik inputs; route.group is not a DNS suffix.
+ai_trader_base_domain: '{{ traefik_base_domain | default(lookup("ansible.builtin.env", "PROXMOX_SUBDOMAIN"), true) }}'
+ai_trader_fqdn: >-
+  {{ ai_trader_route.fqdn | default(
+     (ai_trader_route.hostname | default(ai_trader_route.name, true)) ~ '.' ~ ai_trader_base_domain, true) }}

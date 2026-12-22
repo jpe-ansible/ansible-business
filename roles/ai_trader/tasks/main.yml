@@ -1,0 +1,30 @@
+---
+- name: Validate AI-Trader runtime settings
+  ansible.builtin.import_tasks: preflight.yml
+
+# The application guest has no route to the build's package sources, so another guest builds the image.
+- name: Add the guest that builds the image
+  ansible.builtin.add_host:
+    name: ai-trader-build-host
+    proxmox_vmid: '{{ ai_trader_settings.build_host.vmid }}'
+    ansible_pct_vmid: '{{ ai_trader_settings.build_host.vmid }}'
+    ansible_host: >-
+      {{ ai_trader_inventory.nodes[ai_trader_settings.build_host.node].role | default(ai_trader_settings.build_host.node, true)
+         }}.{{ ai_trader_inventory.domain }}
+    ansible_connection: '{{ ai_trader_guest.ansible_connection }}'
+    ansible_user: root
+    ansible_ssh_private_key_file: '{{ lookup("ansible.builtin.env", "PROXMOX_SSH_KEY_PATH") }}'
+  changed_when: false
+
+- name: Install AI-Trader through its maintained collection
+  ansible.builtin.include_role:
+    name: jacobpevans.ai_trader.ai_trader
+    apply:
+      tags: always
+  vars:
+    ai_trader_build_host: ai-trader-build-host
+    ai_trader_url: 'https://{{ ai_trader_fqdn }}'
+    ai_trader_port: '{{ ai_trader_route.port }}'
+    ai_trader_data_dir: '{{ ai_trader_guest.storage_mounts[0].path }}'
+    ai_trader_database_password: '{{ ai_trader_settings.database_password }}'
+    ai_trader_agents: '{{ ai_trader_settings.agents | default([]) }}'

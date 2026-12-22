@@ -40,6 +40,12 @@
       vars:
         ai_trader_test_case: {}
 
+    - name: Require an apex route to use the base domain itself
+      ansible.builtin.assert:
+        that: ai_trader_fqdn == 'example.test'
+      vars:
+        ai_trader_test_case: {route: {apex: true}}
+
     - name: Reject unsafe or incomplete settings
       ansible.builtin.include_tasks: tasks/ai_trader_invalid.yml
       loop:

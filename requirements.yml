@@ -8,7 +8,7 @@ collections:
     version: v0.2.2
   - name: https://github.com/jpe-ansible/ansible-collection-twenty.git
     type: git
-    version: 0.4.1
+    version: 0.4.2
   - name: https://github.com/jpe-ansible/ansible-collection-ai-trader.git
     type: git
     version: 0.5.0

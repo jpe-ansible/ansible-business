@@ -45,7 +45,7 @@ halts convergence.
 Every selected guest, including dependency hosts, first switches its Debian
 package sources to HTTPS, then receives `node_exporter` on
 port 9100, bound to its default IPv4 address when available, and forwards
-journald logs through `dryvist.homelab.syslog_forwarder`, using the resolved
+journald logs over UDP through `dryvist.homelab.syslog_forwarder`, using the resolved
 inventory and runtime environment for its target. Docker hosts configure the
 daemon to use journald for container logs, pull Docker Hub images through the
 registry caches in the inventory's `cache_proxy_urls.registry`, and run cAdvisor

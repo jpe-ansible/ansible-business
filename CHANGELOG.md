@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.5.0...v0.6.0) (2026-12-22)
+
+
+### Features
+
+* **site:** pull images through the registry cache and packages over HTTPS ([#12](https://github.com/jpe-ansible/ansible-homelab-apps/issues/12)) ([615ee77](https://github.com/jpe-ansible/ansible-homelab-apps/commit/615ee77261ee5d6b484ff9b03b493381f4e79d4a))
+
 ## [0.5.0](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.4.0...v0.5.0) (2026-12-19)
 
 

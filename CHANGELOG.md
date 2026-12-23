@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.7.2...v0.7.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** use twenty collection 0.4.3 ([#24](https://github.com/jpe-ansible/ansible-homelab-apps/issues/24)) ([0e4e9fb](https://github.com/jpe-ansible/ansible-homelab-apps/commit/0e4e9fb11043242886afbfaaa8ef1eb47e93531f))
+
 ## [0.7.2](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.7.1...v0.7.2) (2026-12-22)
 
 

@@ -52,7 +52,7 @@
         that:
           - hostvars[item.key].ansible_pct_vmid == item.value.ansible_pct_vmid
           - hostvars[item.key].proxmox_vmid == item.value.proxmox_vmid
-          - hostvars[item.key].ansible_connection == item.value.ansible_connection
+          - hostvars[item.key].ansible_connection == 'community.proxmox.proxmox_pct_remote'
           - hostvars[item.key].container_ip == item.value.ip
           - hostvars[item.key].ansible_host == tofu_data.nodes[item.value.node].role ~ '.' ~ tofu_data.domain
       loop: '{{ tofu_data.containers | dict2items }}'

@@ -26,7 +26,7 @@
                             'ansible_connection': 'community.proxmox.proxmox_pct_remote',
                             'tags': ['synthetic_apps', 'docker-host']},
                 'database': {'node': 'node', 'vmid': 102, 'ip': 'database.example.invalid',
-                             'ansible_connection': 'community.proxmox.proxmox_pct_remote',
+                             'ansible_connection': 'ssh',
                              'tags': ['synthetic_dependencies']},
                 'unrelated': {'node': 'node', 'vmid': 103, 'ip': 'unrelated.example.invalid',
                               'ansible_connection': 'community.proxmox.proxmox_pct_remote',
@@ -57,4 +57,5 @@
           - hostvars.runtime.ansible_host == 'node.example.invalid'
           - hostvars.runtime.ansible_pct_vmid == 101
           - hostvars.runtime.ansible_connection == 'community.proxmox.proxmox_pct_remote'
+          - hostvars.database.ansible_connection == 'community.proxmox.proxmox_pct_remote'
           - "'docker-host' not in groups"

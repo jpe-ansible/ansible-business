@@ -51,7 +51,7 @@ ansible-playbook tests/producer.yml --limit all -e apps_scope=app/biz/twenty -e 
 
 This imports the production inventory loader, applies the Twenty preflight with
 synthetic runtime inputs, and asserts `biz_docker`, zero managed dependencies,
-and preservation of every published container transport field. It does not
+and the container connection for every published guest. It does not
 connect to managed hosts. The default local Redis scenario omits `REDIS_URL`;
 the external Redis scenario sets `external_redis: true` and requires a URL.
 The CLI failure suite also exercises absent and partial runtime environment

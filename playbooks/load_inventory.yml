@@ -43,7 +43,8 @@
         proxmox_vmid: '{{ item.value.vmid }}'
         ansible_pct_vmid: '{{ item.value.vmid }}'
         ansible_host: '{{ tofu_data.nodes[item.value.node].role | default(item.value.node, true) }}.{{ tofu_data.domain }}'
-        ansible_connection: '{{ item.value.ansible_connection }}'
+        # ansible_host is the node, so the container connection is the only one that ends in the container.
+        ansible_connection: community.proxmox.proxmox_pct_remote
         ansible_user: root
         ansible_ssh_private_key_file: '{{ lookup("ansible.builtin.env", "PROXMOX_SSH_KEY_PATH") }}'
         container_ip: '{{ item.value.ip }}'

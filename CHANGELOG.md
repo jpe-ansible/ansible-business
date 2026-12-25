@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.4](https://github.com/jpe-ansible/ansible-business/compare/v0.7.3...v0.7.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* **inventory:** always reach a container through its node ([#26](https://github.com/jpe-ansible/ansible-business/issues/26)) ([3c39336](https://github.com/jpe-ansible/ansible-business/commit/3c393365d5b6318888a289cc18f11031981d0021))
+
 ## [0.7.3](https://github.com/jpe-ansible/ansible-homelab-apps/compare/v0.7.2...v0.7.3) (2026-12-23)
 
 

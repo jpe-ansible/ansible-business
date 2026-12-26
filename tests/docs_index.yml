@@ -8,22 +8,13 @@
     docs_index_test_expected_indexer_started: false
     docs_index_docker_test_indexer_started: false
     docs_index_vpn:
-      PROTON_WG_IFACE_PRIVATE_KEY: synthetic-private-key
-      PROTON_WG_IFACE_ADDRESS: 192.0.2.2/32
-      PROTON_WG_PEER_PUBLIC_KEY: synthetic-peer-key
-      PROTON_WG_PEER_ENDPOINT: 192.0.2.10:51820
-    tofu_data:
-      domain: example.test
-      nodes: {}
-      containers: {localhost: {}}
-    docs_index_test_expected_versions:
-      - ["4.0", "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10",
-         "4.11", "4.12", "4.13", "4.14", "4.15", "4.16", "4.17", "4.18", "4.19", "4.20"]
-      - ["4.21"]
-      - ["4.0", "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10",
-         "4.11", "4.12", "4.13", "4.14", "4.15", "4.16", "4.17", "4.18", "4.19", "4.20"]
-      - ["4.21"]
-      - ["9.2", "9.3", "9.4", "10.0", "10.2", "10.4", "10.6", "10.9"]
+      private_key: synthetic-private-key
+      address: 192.0.2.2/32
+      peer_public_key: synthetic-peer-key
+      peer_endpoint: 192.0.2.10:51820
+    apps_current_settings:
+      products:
+        - {name: example, versions: ["1.0", "2.0"], url: 'https://docs.example.com/{version}/'}
   tasks:
     - name: Run the wrapper with local collection stubs
       ansible.builtin.include_role:
@@ -35,9 +26,7 @@
     - name: Require the full product list and WireGuard role inputs
       ansible.builtin.assert:
         that:
-          - docs_index_docker_test_products == docs_index_docker_products
-          - docs_index_docker_products | length == 5
-          - docs_index_docker_products | map(attribute='versions') | list == docs_index_test_expected_versions
+          - docs_index_docker_test_products == apps_current_settings.products
           - vpn_exit_docker_test_values.vpn_exit_docker_private_key == 'synthetic-private-key'
           - vpn_exit_docker_test_values.vpn_exit_docker_address == '192.0.2.2/32'
           - vpn_exit_docker_test_values.vpn_exit_docker_peer_public_key == 'synthetic-peer-key'
@@ -52,10 +41,10 @@
             tasks_from: preflight
           vars:
             docs_index_vpn:
-              PROTON_WG_IFACE_PRIVATE_KEY: synthetic-private-key
-              PROTON_WG_IFACE_ADDRESS: ''
-              PROTON_WG_PEER_PUBLIC_KEY: synthetic-peer-key
-              PROTON_WG_PEER_ENDPOINT: 192.0.2.10:51820
+              private_key: synthetic-private-key
+              address: ''
+              peer_public_key: synthetic-peer-key
+              peer_endpoint: 192.0.2.10:51820
 
         - name: Fail if the empty input was accepted
           ansible.builtin.fail:
@@ -64,4 +53,4 @@
         - name: Require the intended preflight message
           ansible.builtin.assert:
             that:
-              - "'PROTON_WG_IFACE_ADDRESS' in (ansible_failed_result.results | selectattr('failed') | map(attribute='msg') | join)"
+              - "'non-empty address' in (ansible_failed_result.results | selectattr('failed') | map(attribute='msg') | join)"

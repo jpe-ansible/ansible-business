@@ -34,18 +34,14 @@
       ansible.builtin.wait_for_connection:
         timeout: 120
 
-- name: Preserve the product list for the collection role
-  ansible.builtin.set_fact:
-    _docs_index_docker_products: '{{ docs_index_docker_products }}'
-
 - name: Install the documentation index through its maintained collection
   ansible.builtin.include_role:
     name: jacobpevans.ai_apps.docs_index_docker
     apply:
       tags: always
   vars:
-    docs_index_docker_products: '{{ _docs_index_docker_products }}'
-    vpn_exit_docker_private_key: '{{ docs_index_vpn.PROTON_WG_IFACE_PRIVATE_KEY }}'
-    vpn_exit_docker_address: '{{ docs_index_vpn.PROTON_WG_IFACE_ADDRESS }}'
-    vpn_exit_docker_peer_public_key: '{{ docs_index_vpn.PROTON_WG_PEER_PUBLIC_KEY }}'
-    vpn_exit_docker_peer_endpoint: '{{ docs_index_vpn.PROTON_WG_PEER_ENDPOINT }}'
+    docs_index_docker_products: '{{ docs_index_products }}'
+    vpn_exit_docker_private_key: '{{ docs_index_vpn.private_key }}'
+    vpn_exit_docker_address: '{{ docs_index_vpn.address }}'
+    vpn_exit_docker_peer_public_key: '{{ docs_index_vpn.peer_public_key }}'
+    vpn_exit_docker_peer_endpoint: '{{ docs_index_vpn.peer_endpoint }}'

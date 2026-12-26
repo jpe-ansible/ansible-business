@@ -1,16 +1,25 @@
 ---
-- name: Read the VPN login
+- name: Require the private settings
+  ansible.builtin.assert:
+    that:
+      - docs_index_products | length > 0
+      - docs_index_vpn is defined or (docs_index_vpn_secret.mount | default('') and docs_index_vpn_secret.path | default(''))
+    fail_msg: docs_index needs products and vpn_secret (mount, path) in apps_runtime.docs_index.
+    quiet: true
+
+- name: Read the WireGuard login
   when: docs_index_vpn is not defined
   ansible.builtin.set_fact:
     docs_index_vpn: >-
-      {{ lookup('community.hashi_vault.vault_kv2_get', docs_index_vpn_secret | dryvist.homelab.secret_path('path'),
-                engine_mount_point=(docs_index_vpn_secret | dryvist.homelab.secret_path('mount')),
+      {{ lookup('community.hashi_vault.vault_kv2_get', docs_index_vpn_secret.path,
+                engine_mount_point=docs_index_vpn_secret.mount,
                 url=(lookup('ansible.builtin.env', 'BAO_ADDR') or lookup('ansible.builtin.env', 'VAULT_ADDR')),
                 token=(lookup('ansible.builtin.env', 'BAO_TOKEN') or lookup('ansible.builtin.env', 'VAULT_TOKEN'))).secret }}
   no_log: true
 
-- name: Require every field of the VPN login
+- name: Require every field of the WireGuard login
   ansible.builtin.assert:
     that: docs_index_vpn[item] | default('', true) | string | trim | length > 0
-    fail_msg: docs_index requires a non-empty {{ item }} in the stored VPN login.
-  loop: [PROTON_WG_IFACE_PRIVATE_KEY, PROTON_WG_IFACE_ADDRESS, PROTON_WG_PEER_PUBLIC_KEY, PROTON_WG_PEER_ENDPOINT]
+    fail_msg: docs_index requires a non-empty {{ item }} in the stored WireGuard login.
+    quiet: true
+  loop: [private_key, address, peer_public_key, peer_endpoint]

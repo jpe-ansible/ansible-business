@@ -81,5 +81,5 @@
       loop_control:
         loop_var: apps_preflight_application
         label: '{{ apps_preflight_application.key }}'
-      when: apps_preflight_application.value.role in ['twenty', 'ai_trader']
+      when: apps_preflight_application.value.role in ['twenty', 'ai_trader', 'docs_index']
       no_log: true

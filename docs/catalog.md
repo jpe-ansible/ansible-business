@@ -113,6 +113,8 @@ documentation; `docs_index_scrape` opts into indexing and refresh.
 
 Its catalog entry uses `area: biz`, `enabled: true`, `role: docs_index`,
 `host_group: docs_index`, `infrastructure: [biz_docker]`, and `dependencies: []`.
-Tag its guest `docs_index`. The role reads the VPN login from the secret store
-at `docs_index_vpn_secret`. Never list that login in the guest's `secret_paths`:
-the guest stack generates a password into every entry there.
+Tag its guest `docs_index`. `apps_runtime.docs_index` holds its private settings:
+`products`, in the form of `docs_index_docker_products`, and `vpn_secret`, the
+`mount` and `path` of the stored WireGuard login with the fields `private_key`,
+`address`, `peer_public_key` and `peer_endpoint`. Never list that login in the
+guest's `secret_paths`: the guest stack generates a password into every entry there.

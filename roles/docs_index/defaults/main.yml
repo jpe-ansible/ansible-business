@@ -1,38 +1,8 @@
-# Where the VPN login is stored. It is an existing login, so it is never listed in the guest's
-# secret_paths: the guest stack generates a password into every entry there.
-docs_index_vpn_secret: {zone: ext-saas, service: protonvpn, instance: freellmapi, access: rw}
-
-# Cribl serves the newest version without a number in the address and every older one with it.
-docs_index_docker_products:
-  - name: cribl-stream
-    versions: &cribl_older
-      ["4.0", "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10",
-       "4.11", "4.12", "4.13", "4.14", "4.15", "4.16", "4.17", "4.18", "4.19", "4.20"]
-    url: https://docs.cribl.io/stream/{version}/
-  - name: cribl-stream
-    versions: &cribl_newest ["4.21"]
-    url: https://docs.cribl.io/stream/
-    refresh: true
-    args: &without_older [--exclude-pattern, '/\/(stream|edge)\/\d+\.\d+\//']
-  - name: cribl-edge
-    versions: *cribl_older
-    url: https://docs.cribl.io/edge/{version}/
-  - name: cribl-edge
-    versions: *cribl_newest
-    url: https://docs.cribl.io/edge/
-    refresh: true
-    args: *without_older
-  - name: splunk-enterprise
-    versions: ["9.2", "9.3", "9.4", "10.0", "10.2", "10.4", "10.6", "10.9"]
-    url: https://help.splunk.com/en/splunk-enterprise/spl-search-reference/{version}/search-commands/bin
-    args:
-      - --scope
-      - hostname
-      - --include-pattern
-      - '/\/en\/splunk-enterprise\/.+\/{version}\//'
-      - --exclude-pattern
-      - '/\.pdf$/'
-      - --max-pages
-      - "5000"
-      - --max-depth
-      - "20"
+---
+# Both values are private. The catalog hands them over from apps_runtime.docs_index.
+docs_index_settings: "{{ apps_current_settings | default({}) }}"
+# The sites to index, in the form of docs_index_docker_products.
+docs_index_products: "{{ docs_index_settings.products | default([]) }}"
+# The mount and path of the stored WireGuard login. It is an existing login, so it is never listed in
+# the guest's secret_paths: the guest stack generates a password into every entry there.
+docs_index_vpn_secret: "{{ docs_index_settings.vpn_secret | default({}) }}"

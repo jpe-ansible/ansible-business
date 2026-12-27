@@ -39,10 +39,7 @@ jobs:
           path: ~/.ansible/collections
           key: collections-${{ hashFiles('requirements.yml') }}
       - name: Install collections
-        run: |
-          # Remove the moving collection so installation refreshes it.
-          rm -rf ~/.ansible/collections/ansible_collections/dryvist/homelab
-          ansible-galaxy collection install -r requirements.yml
+        uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
       - name: Lint Ansible
         if: matrix.shard == 'catalog'
         run: ansible-lint

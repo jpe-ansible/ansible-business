@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.6](https://github.com/jpe-ansible/ansible-business/compare/v0.7.5...v0.7.6) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** install every collection from its git source ([#35](https://github.com/jpe-ansible/ansible-business/issues/35)) ([16d14db](https://github.com/jpe-ansible/ansible-business/commit/16d14dbdb8501a01b63e4645cacd12d00c55f429))
+
 ## [0.7.5](https://github.com/jpe-ansible/ansible-business/compare/v0.7.4...v0.7.5) (2026-12-26)
 
 

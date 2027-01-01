@@ -2,7 +2,7 @@
 collections:
   - name: https://github.com/jpe-ansible/homelab-contracts.git#/ansible/
     type: git
-    version: v5.120.0
+    version: v5.120.1
   - name: https://github.com/jpe-ansible/ansible-collection-platform.git
     type: git
     version: v0.31.2

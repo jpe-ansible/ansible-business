@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.7](https://github.com/jpe-ansible/ansible-business/compare/v0.7.6...v0.7.7) (2027-01-02)
+
+
+### Bug Fixes
+
+* **roles:** give every role one name and one home ([#43](https://github.com/jpe-ansible/ansible-business/issues/43)) ([a2a6694](https://github.com/jpe-ansible/ansible-business/commit/a2a6694ba9f49a791713f9e34524b632d5b0a65c))
+
 ## [0.7.6](https://github.com/jpe-ansible/ansible-business/compare/v0.7.5...v0.7.6) (2026-12-30)
 
 

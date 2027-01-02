@@ -54,7 +54,7 @@
 
     - name: Forward every selected host journal to syslog
       ansible.builtin.include_role:
-        name: dryvist.homelab.syslog_forwarder
+        name: jacobpevans.observability.syslog_forwarder
         apply:
           tags: always
       vars:

@@ -66,9 +66,9 @@
     - name: Assert dependency execution excludes the unrelated area
       ansible.builtin.assert:
         that:
-          - fixture_dependency_runs | sort == ['postgres', 'redis']
+          - fixture_dependency_adapter_runs | sort == ['postgres', 'redis']
 
     - name: Assert both roles ran once with their own settings
       ansible.builtin.assert:
         that:
-          - fixture_runs == [{'id':'app_one', 'settings':{'port':3101}}, {'id':'app2', 'settings':{'port':3102}}]
+          - fixture_adapter_runs == [{'id':'app_one', 'settings':{'port':3101}}, {'id':'app2', 'settings':{'port':3102}}]

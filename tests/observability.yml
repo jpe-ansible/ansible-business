@@ -38,7 +38,7 @@
             apps_packages_task['ansible.builtin.replace'].regexp, apps_packages_task['ansible.builtin.replace'].replace, multiline=true)
           - apps_node_exporter_task['ansible.builtin.include_role']['name'] == 'prometheus.prometheus.node_exporter'
           - apps_node_exporter_task.when is not defined
-          - apps_syslog_task['ansible.builtin.include_role']['name'] == 'dryvist.homelab.syslog_forwarder'
+          - apps_syslog_task['ansible.builtin.include_role']['name'] == 'jacobpevans.observability.syslog_forwarder'
           - apps_syslog_task.when is not defined
           - apps_syslog_task.vars.syslog_forwarder_protocol == 'udp'
           - "'constants.syslog_port_map.linux.standard' in apps_syslog_task.vars.syslog_forwarder_target_port"

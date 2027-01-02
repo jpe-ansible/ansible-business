@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.9](https://github.com/jpe-ansible/ansible-business/compare/v0.7.8...v0.7.9) (2027-01-02)
+
+
+### Bug Fixes
+
+* **load_inventory:** resolve only the application inventory ([#55](https://github.com/jpe-ansible/ansible-business/issues/55)) ([56af89c](https://github.com/jpe-ansible/ansible-business/commit/56af89c79b6f16ed1ebf0dc25a4c8837f2adc2a8))
+
 ## [0.7.8](https://github.com/jpe-ansible/ansible-business/compare/v0.7.7...v0.7.8) (2027-01-02)
 
 

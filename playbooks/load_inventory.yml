@@ -70,7 +70,7 @@
 
     - name: Validate the selected applications' settings before any remote changes
       ansible.builtin.include_role:
-        name: '{{ apps_preflight_application.value.role }}'
+        name: '{{ apps_preflight_application.value.role }}_adapter'
         tasks_from: preflight
         apply:
           tags: always

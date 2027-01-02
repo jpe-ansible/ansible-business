@@ -7,10 +7,10 @@
 
     - name: Validate the incomplete runtime shape
       ansible.builtin.include_role:
-        name: twenty
+        name: twenty_adapter
         tasks_from: preflight
       vars:
-        twenty_runtime_settings:
+        twenty_adapter_runtime_settings:
           environment: '{{ twenty_test_environment | dict2items | rejectattr("key", "equalto", twenty_test_missing) | items2dict }}'
           external_redis: '{{ twenty_test_missing == "REDIS_URL" }}'
           port: 3101

@@ -1,6 +1,6 @@
 ---
 - name: Record the app identity and isolated runtime settings
   ansible.builtin.set_fact:
-    fixture_runs: >-
-      {{ fixture_runs | default([]) +
+    fixture_adapter_runs: >-
+      {{ fixture_adapter_runs | default([]) +
          [{'id': apps_current_id, 'settings': apps_current_settings}] }}

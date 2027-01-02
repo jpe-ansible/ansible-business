@@ -17,7 +17,8 @@ apps_catalog:
 ```
 
 Application and dependency role names identify repository adapters, which call
-their maintained collection roles. Each declaration's `host_group` must match a
+their maintained collection roles. The repository role directory uses the
+catalog role name plus `_adapter`. Each declaration's `host_group` must match a
 tag on one or more published containers. Infrastructure references stay in the
 producer's contract; the consumer configures hosts already provisioned by OpenTofu.
 Dependency adapters receive `apps_current_dependency_id` and

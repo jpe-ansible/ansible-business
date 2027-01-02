@@ -7,7 +7,7 @@
 
     - name: Validate the configuration
       ansible.builtin.include_role:
-        name: ai_trader
+        name: ai_trader_adapter
         tasks_from: preflight
   rescue:
     - name: Record the expected validation failure

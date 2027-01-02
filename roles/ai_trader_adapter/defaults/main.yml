@@ -1,0 +1,30 @@
+---
+ai_trader_adapter_inventory: '{{ hostvars["localhost"].tofu_data }}'
+ai_trader_adapter_application: '{{ ai_trader_adapter_inventory.apps_catalog.apps[apps_current_id] }}'
+ai_trader_adapter_guest: >-
+  {{ ((ai_trader_adapter_inventory.containers | default({}) | dict2items
+       | selectattr('value.tags', 'contains', ai_trader_adapter_application.host_group)
+       | map(attribute='value') | list) + [{}]) | first }}
+# Values the caller supplies win over the ones preflight reads through the guest's secret_paths.
+ai_trader_adapter_secret_values: {}
+ai_trader_adapter_secrets: '{{ ai_trader_adapter_read_secret_values | default({}) | combine(ai_trader_adapter_secret_values) }}'
+# Every secret named agent_<name> is the password of one trading account.
+ai_trader_adapter_agent_secrets: "{{ ai_trader_adapter_secrets | dict2items | selectattr('key', 'match', '^agent_') | list }}"
+ai_trader_adapter_accounts: >-
+  {{ dict(ai_trader_adapter_agent_secrets | map(attribute='key') | map('regex_replace', '^agent_', '')
+          | zip(ai_trader_adapter_agent_secrets | map(attribute='value')))
+     | dict2items(key_name='name', value_name='password') }}
+# Application ids take underscores, route names take hyphens.
+ai_trader_adapter_application_routes: >-
+  {{ ai_trader_adapter_inventory.ingress | default([])
+     | selectattr('name', 'equalto', apps_current_id | replace('_', '-')) | list }}
+ai_trader_adapter_enabled_routes: >-
+  {{ (ai_trader_adapter_application_routes | rejectattr('enabled', 'defined') | list) +
+     (ai_trader_adapter_application_routes | selectattr('enabled', 'defined') | selectattr('enabled', 'equalto', true) | list) }}
+ai_trader_adapter_route: '{{ (ai_trader_adapter_enabled_routes + [{}]) | first }}'
+# Match the existing platform Traefik inputs; route.group is not a DNS suffix.
+ai_trader_adapter_base_domain: '{{ traefik_base_domain | default(lookup("ansible.builtin.env", "PROXMOX_SUBDOMAIN"), true) }}'
+ai_trader_adapter_fqdn: >-
+  {{ ai_trader_adapter_route.fqdn | default(
+     ai_trader_adapter_base_domain if ai_trader_adapter_route.apex | default(false) else
+     (ai_trader_adapter_route.hostname | default(ai_trader_adapter_route.name, true)) ~ '.' ~ ai_trader_adapter_base_domain, true) }}

@@ -7,12 +7,12 @@
 
     - name: Validate the runtime combination
       ansible.builtin.include_role:
-        name: twenty
+        name: twenty_adapter
         tasks_from: preflight
       vars:
-        twenty_inventory: '{{ twenty_test_invalid.inventory | default(twenty_test_inventory) }}'
-        twenty_secret_values: '{{ twenty_test_invalid.secret_values | default(twenty_test_secret_values) }}'
-        twenty_runtime_settings: >-
+        twenty_adapter_inventory: '{{ twenty_test_invalid.inventory | default(twenty_test_inventory) }}'
+        twenty_adapter_secret_values: '{{ twenty_test_invalid.secret_values | default(twenty_test_secret_values) }}'
+        twenty_adapter_runtime_settings: >-
           {{ twenty_test_invalid.runtime if twenty_test_invalid.runtime is defined else
              {'environment': twenty_test_environment | combine(twenty_test_invalid.environment | default({})),
               'port': twenty_test_invalid.port | default(3101),

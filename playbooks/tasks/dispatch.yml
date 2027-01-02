@@ -1,7 +1,7 @@
 ---
 - name: Run each selected application role declared by the trusted catalog
   ansible.builtin.include_role:
-    name: '{{ apps_application.value.role }}'
+    name: '{{ apps_application.value.role }}_adapter'
     apply:
       tags: always
   vars:

@@ -26,7 +26,7 @@ collections:
     version: 1b1698a6e065d88663c8cd460bdb1998aca00aeb # 7.1.0
   - name: https://github.com/ansible-collections/community.proxmox.git
     type: git
-    version: "2.1.0"
+    version: db51fb20d0188635f8a411e28acbdf87d08d0def # 2.1.0
   - name: https://github.com/ansible-collections/community.docker.git
     type: git
     version: ade613b433b4511d918141ad926b88b5c623a207 # 5.4.2

@@ -24,7 +24,7 @@
           tags: always
       vars:
         inventory_resolve_required_keys: [containers, nodes, domain, apps_catalog, constants, cache_proxy_urls]
-        # The application inventory is the only source; nothing is read over it.
+        # No base object from the secret store is merged over the application inventory.
         inventory_resolve_kv_name: ""
         inventory_resolve_cache_dir: >-
           {{ lookup('ansible.builtin.env', 'HOME') }}/.cache/inventory_resolve/apps/{{

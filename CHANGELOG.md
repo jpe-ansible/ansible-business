@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.8](https://github.com/jpe-ansible/ansible-business/compare/v0.7.7...v0.7.8) (2027-01-02)
+
+
+### Performance Improvements
+
+* **deps:** pin community.proxmox by commit ([#48](https://github.com/jpe-ansible/ansible-business/issues/48)) ([b3a92ac](https://github.com/jpe-ansible/ansible-business/commit/b3a92acef4e814e519c9682ab07917621ad42419))
+
 ## [0.7.7](https://github.com/jpe-ansible/ansible-business/compare/v0.7.6...v0.7.7) (2027-01-02)
 
 

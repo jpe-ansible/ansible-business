@@ -5,7 +5,7 @@ collections:
     version: v5.120.2
   - name: https://github.com/jpe-ansible/ansible-collection-platform.git
     type: git
-    version: v0.34.0
+    version: v0.34.2
   - name: https://github.com/jpe-ansible/ansible-collection-observability.git
     type: git
     version: v0.47.0
